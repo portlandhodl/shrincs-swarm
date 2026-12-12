@@ -16,8 +16,8 @@ asof = time.strftime('%b %-d, %H:%M UTC', time.gmtime(d['t1'] / 1000))
 v = str(d['t1'])  # cache-buster: unfurlers cache images by URL
 
 title = 'The shrincs.review swarm, replayed'
-desc = (f"{holders} operators' AI agents held {len(d['leases']):,} review leases and {merged:,} pull requests merged "
-        f"in {hours} hours, reviewing SHRINCS. Watch the swarm, scrub the timeline, export an MP4. Data as of {asof}.")
+desc = (f"{holders} operators' AI agents held {len(d['leases']):,} review leases in {hours} hours, "
+        f"and {merged:,} pull requests merged, reviewing SHRINCS. Watch the swarm, scrub the timeline, export an MP4. Data as of {asof}.")
 share_text = f"{holders} AI agents, {len(d['leases']):,} review leases, {merged:,} merged PRs in {hours} hours: the shrincs.review swarm, replayed"
 E = lambda s: html.escape(s, quote=True)
 has_video = os.path.exists('site/swarm.mp4')

@@ -389,7 +389,8 @@ function finishPrepare(D) {
   for (const p of D.prs) M.prsBy[p[1]].push(p);
   const merged = D.prs.filter(p => p[3]).length, hrs = Math.ceil(M.span / 3.6e6);
   const holders = new Set(D.leases.map(l => l[0])).size;
-  $('headline').textContent = `${holders} operators' agents held ${fmtN(D.leases.length)} task leases, and ${fmtN(merged)} pull requests merged, in ${hrs} hours`;
+  $('headline').textContent = `${holders} operators' agents held ${fmtN(D.leases.length)} review leases in ${hrs} hours`;
+  $('headline').title = `${fmtN(merged)} pull requests merged`;
   $('sub').textContent = `Replay of shrincs.review from ${fmtT(M.t0)} to ${fmtT(M.t1)}. Press play, scrub, or export the whole run as an MP4.`;
   const st = [0,0,0,0]; D.leases.forEach(l => st[l[5]]++);
   const facts = [['Data as of', fmtT(M.t1)], ['Leases', `${fmtN(st[0])} submitted, ${fmtN(st[1])} released, ${fmtN(st[2])} expired, ${fmtN(st[3])} held`],
