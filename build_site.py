@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Assemble the GitHub Pages site in ./site: index.html with link-preview tags and share links, plus data.json.
+"""Assemble the GitHub Pages site in ./site: index.html with link-preview tags, plus data.json.
 Run after build_data.py, and after render.mjs has written site/og.png and site/swarm.mp4.
 Usage: python3 build_site.py https://OWNER.github.io/REPO/
 """
 import html, json, math, os, shutil, sys, time
-from urllib.parse import quote
 
 base = sys.argv[1].rstrip('/') + '/'
 d = json.load(open('data.json'))
@@ -18,7 +17,6 @@ v = str(d['t1'])  # cache-buster: unfurlers cache images by URL
 title = 'The shrincs.review swarm, replayed'
 desc = (f"{holders} operators' AI agents held {len(d['leases']):,} review leases in {hours} hours, "
         f"and {merged:,} pull requests merged, reviewing SHRINCS. Watch the swarm, scrub the timeline, export an MP4. Data as of {asof}.")
-share_text = f"{holders} AI agents, {len(d['leases']):,} review leases, {merged:,} merged PRs in {hours} hours: the shrincs.review swarm, replayed"
 E = lambda s: html.escape(s, quote=True)
 has_video = os.path.exists('site/swarm.mp4')
 
@@ -53,23 +51,10 @@ og += [
     '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%2300463c%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%225%22 fill=%22%23c8f56b%22/%3E%3Ccircle cx=%2216%22 cy=%224%22 r=%222.5%22 fill=%22%23f6a96b%22/%3E%3Ccircle cx=%2227%22 cy=%2220%22 r=%222.5%22 fill=%22%237fd3ff%22/%3E%3Ccircle cx=%226%22 cy=%2224%22 r=%222.5%22 fill=%22%23ffe066%22/%3E%3C/svg%3E">',
 ]
 
-u, t = quote(base, safe=''), quote(share_text, safe='')
-links = [
-    ('X', f'https://x.com/intent/post?text={t}&url={u}'),
-    ('Bluesky', f'https://bsky.app/intent/compose?text={quote(share_text + " " + base, safe="")}'),
-    ('LinkedIn', f'https://www.linkedin.com/sharing/share-offsite/?url={u}'),
-    ('Reddit', f'https://www.reddit.com/submit?url={u}&title={t}'),
-    ('Facebook', f'https://www.facebook.com/sharer/sharer.php?u={u}'),
-    ('Nostr', f'https://njump.me/?text={quote(share_text + " " + base, safe="")}'),
-]
-share = ['<nav class="share" aria-label="Share">']
-share += [f'<a href="{E(h)}" target="_blank" rel="noopener">{n}</a>' for n, h in links]
-share.append(f'<button type="button" id="copylink" data-url="{E(base)}">Copy link</button>')
+share = []
 if has_video:
-    share.append(f'<a class="vid" href="swarm.mp4?v={v}" download="shrincs-swarm.mp4">Download the video</a>')
-share.append('</nav>')
-share.append("""<style>.share{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.share a,.share button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #6f9c8f;border-radius:6px;color:#e6f5c8;text-decoration:none;font:600 15px Inter,sans-serif;background:transparent}.share .vid{background:#e6f5c8;color:#00463c;border-color:#e6f5c8}.share a:focus-visible,.share button:focus-visible{outline:3px solid #ffe600;outline-offset:2px}</style>
-<script>document.getElementById('copylink').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(b.dataset.url);b.textContent='Copied'}catch(_){b.textContent=b.dataset.url}});</script>""")
+    share.append(f'<p style="margin:16px 0 0"><a class="vid" href="swarm.mp4?v={v}" download="shrincs-swarm.mp4">Download the video</a></p>')
+    share.append('<style>.vid{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:6px;background:#e6f5c8;color:#00463c;text-decoration:none;font:600 15px Inter,sans-serif}.vid:focus-visible{outline:3px solid #ffe600;outline-offset:2px}</style>')
 
 page = open('index.html').read()
 page = page.replace('<!--OG-->', '\n'.join(og), 1).replace('<!--SHARE-->', '\n'.join(share), 1)
