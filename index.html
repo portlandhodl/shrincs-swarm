@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shrincs.review swarm visualizer</title>
+<meta name="claude:search" content="An animated replay of the shrincs.review agent swarm: contributors' AI agents claim review leases, orbit task hives, submit pull requests and earn points over time. Play, scrub and export the animation as an MP4 video. A dark green canvas with glowing drones, a leaderboard and an activity timeline, like a time-lapse network visualisation.">
+<!--OG-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--bg:light-dark(#ffffff,#0b1d19);--ink:light-dark(#10201c,#e6f5c8);--mute:light-dark(#4c5f5a,#9fbab2);--line:light-dark(#d6e2de,#1f3a34);--btn:light-dark(#00463c,#e6f5c8);--btnink:light-dark(#ffffff,#00463c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--g);color:var(--lime);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(26px,3.6vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 8px;max-width:30ch}
+header p{margin:0;color:#b9d6cc;max-width:70ch}
+.stage{background:var(--g);padding:0 16px 22px}
+canvas#view{display:block;width:100%;aspect-ratio:16/9;border-radius:6px;background:#00382f}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:14px;color:var(--lime)}
+.ctl input[type=range]{flex:1 1 260px;accent-color:#e6f5c8;height:44px}
+button,select,.file{font:600 16px Inter,sans-serif;min-height:44px;border-radius:6px;border:1px solid #6f9c8f;background:transparent;color:var(--lime);padding:0 16px;cursor:pointer}
+button.primary{background:var(--lime);color:var(--g);border-color:var(--lime)}
+button:focus-visible,select:focus-visible,input:focus-visible,.file:focus-within{outline:3px solid #ffe600;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+select{background:#00382f}
+label{display:flex;align-items:center;gap:8px;font-size:15px}
+#clock{font:500 16px "Inter Tight",sans-serif;min-width:15ch}
+main{padding:28px 16px 48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
+h2{font:700 24px/1.15 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
+.exp{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.exp label{color:var(--ink)}
+.exp select{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.exp button{color:var(--btnink);background:var(--btn);border-color:var(--btn)}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--coral)}
+#status{color:var(--mute);margin:10px 0 0;min-height:1.5em}
+video{display:none;width:100%;margin-top:14px;border-radius:6px;background:#000}
+#dl{display:none;margin-top:10px}
+.file{display:inline-flex;align-items:center;color:var(--ink);border-color:var(--line)}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+dt{color:var(--mute)}dd{margin:0}
+code{overflow-wrap:anywhere;font-size:14px}
+pre{overflow-x:auto;background:light-dark(#f1f6f4,#10251f);padding:12px;border-radius:6px;font-size:14px}
+.note{color:var(--mute);font-size:14px}
+a{color:inherit}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1 id="headline">The shrincs.review swarm, replayed</h1>
+<p id="sub">Loading lease, pull request and points data…</p>
+<!--SHARE-->
+</div></header>
+
+<section class="stage"><div class="wrap">
+<canvas id="view" width="1920" height="1080" aria-label="Animated swarm of agents leasing review tasks"></canvas>
+<div class="ctl">
+<button id="play" class="primary" disabled>Play</button>
+<input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Timeline position" disabled>
+<span id="clock">—</span>
+<label>Pacing <select id="pace"><option value="0.2" selected>Follow activity</option><option value="1">Constant clock</option></select></label>
+<label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+</div>
+</div></section>
+
+<main><div class="wrap grid">
+<section>
+<h2>Export an MP4</h2>
+<p class="note">Renders every frame offline, so the video is smooth whatever this machine's speed. H.264, encoded in your browser.</p>
+<div class="exp">
+<label>Length <select id="len"><option value="45">45 s</option><option value="75" selected>75 s</option><option value="120">2 min</option><option value="180">3 min</option></select></label>
+<label>Size <select id="res"><option value="1920x1080" selected>1080p</option><option value="1280x720">720p</option></select></label>
+<label>Frame rate <select id="fps"><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></label>
+<button id="export" disabled>Export MP4</button>
+</div>
+<div class="bar"><i id="prog"></i></div>
+<p id="status"></p>
+<button id="save" disabled style="display:none">Save MP4</button>
+<a id="dl" href="#" download="shrincs-swarm.mp4">Download the MP4</a>
+<video id="out" controls playsinline></video>
+</section>
+<section>
+<h2>How to read it</h2>
+<p>Each dot on the outer ring is a contributor, sized by points earned and coloured by the model their agent declared most often. When an agent claims a lease, a drone flies to that task kind's hive and circles it while the lease is held. A submitted lease flies into the centre, which is <code>main</code>; a released or expired one flashes coral. Lime rings from the centre are merges, coral ones pull requests closed without merging. Pull requests opened without a lease (platform and maintainer work) fly straight from their author to the centre. The clock speeds through quiet hours unless you pick a constant clock.</p>
+<dl id="facts"></dl>
+<p class="note" style="margin-top:14px">Load a newer data file built with <code>build_data.py</code>:</p>
+<label class="file">Load data.json<input id="file" type="file" accept=".json,application/json"></label>
+</section>
+</div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.min.js"></script>
+<script>
+{
+const W = 1920, H = 1080;
+const C = { bg:'#00463c', deep:'#00382f', lime:'#e6f5c8', ok:'#c8f56b', coral:'#ff6f59', mute:'#8fb5a9', line:'#1d6355' };
+const FAM_COL = ['#f6a96b','#ffb8e6','#7fd3ff','#b3a9ff','#ffe066','#ffffff','#9fb8b0'];
+const KIND_LABEL = { 'object-review':'Object review','area-review':'Area review','lead-research':'Lead research','graph-curation':'Graph curation','crosstest-vectors':'Crosstest vectors','finding-review':'Finding review','other':'Other' };
+const FLY_VIDEO_S = 0.7;   // drone flight time, in seconds of video
+const HOLD_START = 1, HOLD_END = 3;
+
+const $ = id => document.getElementById(id);
+const view = $('view'), vctx = view.getContext('2d');
+let M = null;            // prepared model
+let vt = 0, playing = false, lastTs = 0;
+
+const hash = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const ease = u => u < .5 ? 2*u*u : 1 - ((-2*u+2)**2)/2;
+const fmtN = n => Math.round(n).toLocaleString('en-US');
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pad = n => String(n).padStart(2,'0');
+const fmtT = ms => { const d = new Date(ms); return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`; };
+
+function prepare(D) {
+  const P = D.people.length, t0 = D.t0, t1 = D.t1, span = t1 - t0;
+  const first = new Array(P).fill(Infinity), famCount = Array.from({length:P}, () => new Array(D.families.length).fill(0));
+  const total = new Array(P).fill(0);
+  for (const l of D.leases) { first[l[0]] = Math.min(first[l[0]], l[3]); famCount[l[0]][l[2]]++; }
+  for (const p of D.prs) first[p[1]] = Math.min(first[p[1]], p[2]);
+  for (const e of D.ledger) if (e[0] >= 0) { first[e[0]] = Math.min(first[e[0]], e[1]); total[e[0]] += e[2]; }
+  const active = [...Array(P).keys()].filter(i => first[i] < Infinity).sort((a,b) => first[a] - first[b]);
+  const cx = 620, cy = 450, home = new Array(P);
+  active.forEach((p, k) => {
+    const a = -Math.PI/2 + (k / active.length) * Math.PI * 2;
+    const r = 1 + (k % 2) * 0.07;
+    home[p] = { x: cx + Math.cos(a) * 530 * r, y: cy + Math.sin(a) * 375 * r, a };
+  });
+  const color = famCount.map(fc => { const s = fc.reduce((a,b)=>a+b,0); return s ? FAM_COL[fc.indexOf(Math.max(...fc))] : C.lime; });
+  const K = D.kinds.length, hives = D.kinds.map((k, i) => {
+    const a = -Math.PI/2 + (i / K) * Math.PI * 2;
+    return { x: cx + Math.cos(a) * 250, y: cy + Math.sin(a) * 190, a, label: KIND_LABEL[k] || k };
+  });
+  const prLeased = new Set(D.leases.map(l => l[6]).filter(n => n != null));
+  const prByNum = new Map(D.prs.map(p => [p[0], p]));
+  // timeline bins
+  const NB = 180, bin = span / NB, merged = new Array(NB).fill(0), lost = new Array(NB).fill(0), act = new Array(NB).fill(0);
+  const bi = t => Math.max(0, Math.min(NB - 1, Math.floor((t - t0) / bin)));
+  for (const p of D.prs) if (p[3]) merged[bi(p[3])]++;
+  for (const l of D.leases) if ((l[5] === 1 || l[5] === 2) && l[4]) lost[bi(l[4])]++;
+  for (let b = 0; b < NB; b++) { const tm = t0 + (b + .5) * bin; let n = 0; for (const l of D.leases) if (l[3] <= tm && (l[4] == null || l[4] > tm)) n++; act[b] = n; }
+  const days = []; { const d = new Date(t0); d.setUTCHours(24,0,0,0); for (let t = d.getTime(); t < t1; t += 864e5) days.push(t); }
+  return { D, P, t0, t1, span, home, color, hives, cx, cy, prLeased, prByNum, active, total,
+    tl: { NB, bin, merged, lost, act, maxBar: Math.max(1, ...merged.map((m,i)=>m+lost[i])), maxAct: Math.max(1, ...act) }, days };
+}
+
+// video time (s) -> simulated time (ms)
+function simTime(v, len) { return M.unwarp(Math.max(0, Math.min(1, (v - HOLD_START) / len))); }
+// pacing: share of video time given to the clock (1 = constant clock, lower = follow activity)
+function buildWarp(D, t0, span, linear) {
+  const NB = 600, w = new Array(NB).fill(0); let n = 0;
+  const add = x => { if (x == null) return; const b = Math.floor((x - t0) / span * NB); if (b >= 0 && b < NB) { w[b]++; n++; } };
+  for (const l of D.leases) { add(l[3]); add(l[4]); }
+  for (const p of D.prs) { add(p[2]); add(p[3]); }
+  const c = new Float64Array(NB + 1);
+  for (let b = 0; b < NB; b++) c[b + 1] = c[b] + linear / NB + (1 - linear) * (n ? w[b] / n : 1 / NB);
+  for (let b = 0; b <= NB; b++) c[b] /= c[NB];
+  const warp = x => { const f = Math.max(0, Math.min(NB, (x - t0) / span * NB)), b = Math.min(NB - 1, Math.floor(f)); return c[b] + (c[b + 1] - c[b]) * (f - b); };
+  const unwarp = u => { let lo = 0, hi = NB; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m] <= u) lo = m; else hi = m; }
+    const d = c[lo + 1] - c[lo]; return t0 + (lo + (d > 0 ? (u - c[lo]) / d : 0)) / NB * span; };
+  return { warp, unwarp };
+}
+function totalLen(len) { return HOLD_START + len + HOLD_END; }
+
+// all motion is timed in video seconds (vs); V(x) is when sim time x happens in the video
+const V = x => M.warp(x) * M.len;
+function orbitPos(L, i, vs) {
+  const h = M.hives[L[1]], r = 26 + hash(i) * 46, w = (0.6 + hash(i+7)) * (hash(i+3) > .5 ? 1 : -1);
+  const a = hash(i+11) * 6.283 + vs * w * 0.9;
+  return { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * .8 };
+}
+function bez(a, b, u, bend) {
+  const mx = (a.x + b.x)/2 - (b.y - a.y) * bend, my = (a.y + b.y)/2 + (b.x - a.x) * bend;
+  const v = 1 - u; return { x: v*v*a.x + 2*v*u*mx + u*u*b.x, y: v*v*a.y + 2*v*u*my + u*u*b.y };
+}
+// position of lease drone before its end
+function approach(L, i, vs, tau) {
+  const o = orbitPos(L, i, vs), hm = M.home[L[0]];
+  const u = (vs - V(L[3])) / tau;
+  return u >= 1 ? o : bez(hm, o, ease(Math.max(0,u)), (hash(i+5) - .5) * .5);
+}
+
+function render(ctx, sx, sy, v, len, ox = 0) {
+  M.len = len;
+  const t = simTime(v, len), vs = v - HOLD_START, tau = FLY_VIDEO_S;
+  ctx.setTransform(sx, 0, 0, sy, ox, 0);
+  const D = M.D;
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  // soft field behind the swarm
+  const g = ctx.createRadialGradient(M.cx, M.cy, 40, M.cx, M.cy, 640);
+  g.addColorStop(0, '#0a5a4c'); g.addColorStop(1, 'rgba(0,70,60,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1310, 880);
+
+  // per-frame tallies
+  const pts = new Array(M.P).fill(0); let ptsAll = 0, accepted = 0;
+  for (const e of D.ledger) { if (e[1] > t) break; if (e[0] >= 0) pts[e[0]] += e[2]; ptsAll += e[2]; }
+  const hiveAct = new Array(M.hives.length).fill(0), famAct = new Array(D.families.length).fill(0);
+  let nActive = 0, nLeases = 0;
+  for (const L of D.leases) { if (L[3] > t) break; nLeases++; if (L[4] == null || L[4] > t) { nActive++; hiveAct[L[1]]++; famAct[L[2]]++; } }
+  let nMerged = 0, nPR = 0;
+  for (const p of D.prs) { if (p[2] <= t) nPR++; if (p[3] && p[3] <= t) nMerged++; }
+  // ring guides
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.setLineDash([3, 7]);
+  ctx.beginPath(); ctx.ellipse(M.cx, M.cy, 530, 375, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+
+  // hives
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  M.hives.forEach((h, k) => {
+    const n = hiveAct[k], r = 18 + Math.sqrt(n) * 6;
+    const hg = ctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, r * 3.4);
+    hg.addColorStop(0, `rgba(230,245,200,${0.10 + Math.min(.35, n * .03)})`); hg.addColorStop(1, 'rgba(230,245,200,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(h.x, h.y, r * 3.4, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(230,245,200,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(h.x, h.y, r, 0, 6.283); ctx.stroke();
+    const out = { x: Math.cos(h.a), y: Math.sin(h.a) };
+    const lx = h.x + out.x * 118, ly = h.y + out.y * 82;
+    ctx.fillStyle = C.lime; ctx.font = '600 18px Inter, sans-serif'; ctx.fillText(h.label, lx, ly - 10);
+    ctx.fillStyle = C.mute; ctx.font = '500 15px "Inter Tight", sans-serif'; ctx.fillText(n ? `${n} held` : 'idle', lx, ly + 11);
+  });
+
+  // core = main
+  const coreR = 22 + Math.sqrt(nMerged) * 1.25;
+  const cg = ctx.createRadialGradient(M.cx, M.cy, 2, M.cx, M.cy, coreR * 1.8);
+  cg.addColorStop(0, 'rgba(200,245,107,.95)'); cg.addColorStop(.55, 'rgba(200,245,107,.35)'); cg.addColorStop(1, 'rgba(200,245,107,0)');
+  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(M.cx, M.cy, coreR * 1.8, 0, 6.283); ctx.fill();
+  const core = { x: M.cx, y: M.cy };
+
+  // merge pulses and closed flashes
+  for (const p of D.prs) {
+    const tm = p[3] || p[4]; if (!tm || tm > t || vs - V(tm) > tau * 1.6) continue;
+    const u = (vs - V(tm)) / (tau * 1.6);
+    ctx.strokeStyle = p[3] ? `rgba(200,245,107,${(1-u)*.7})` : `rgba(255,111,89,${(1-u)*.9})`;
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(M.cx, M.cy, coreR + u * 120, 0, 6.283); ctx.stroke();
+  }
+
+  // drones
+  ctx.lineCap = 'round';
+  const trail = tau * 0.18;
+  D.leases.forEach((L, i) => {
+    if (L[3] > t) return;
+    const end = L[4], col = FAM_COL[L[2]];
+    let p, q, alpha = 1, colr = col, ring = 0;
+    if (end == null || t < end) {
+      p = approach(L, i, vs, tau); q = approach(L, i, Math.max(V(L[3]), vs - trail), tau);
+    } else if (vs < V(end) + tau) {
+      const u = (vs - V(end)) / tau, s = approach(L, i, V(end), tau);
+      if (L[5] === 0) {
+        p = bez(s, core, ease(u), .25); q = bez(s, core, ease(Math.max(0, u - .18)), .25);
+        alpha = 1 - u * .6; colr = u > .5 ? C.ok : col;
+      } else { p = q = s; alpha = 1 - u; colr = C.coral; ring = u; }
+    } else return;
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = colr; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ctx.fillStyle = colr; ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, 6.283); ctx.fill();
+    if (ring) { ctx.strokeStyle = C.coral; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 6 + ring * 22, 0, 6.283); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  });
+  // PRs without a lease (maintainer and platform work): spark from author to core
+  for (const pr of D.prs) {
+    if (M.prLeased.has(pr[0]) || pr[2] > t || vs - V(pr[2]) > tau) continue;
+    const hm = M.home[pr[1]]; if (!hm) continue;
+    const u = (vs - V(pr[2])) / tau, p = bez(hm, core, ease(u), -.2), q = bez(hm, core, ease(Math.max(0, u - .18)), -.2);
+    ctx.strokeStyle = C.lime; ctx.globalAlpha = 1 - u * .5; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+
+  // core label, over the traffic
+  ctx.fillStyle = 'rgba(200,245,107,.92)'; ctx.beginPath(); ctx.arc(M.cx, M.cy, 34, 0, 6.283); ctx.fill();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = C.bg; ctx.font = '700 26px "Inter Tight", sans-serif'; ctx.fillText(fmtN(nMerged), M.cx, M.cy - 4);
+  ctx.font = '600 13px Inter, sans-serif'; ctx.fillText('merged', M.cx, M.cy + 17);
+
+  // contributors
+  const fadeIn = tau * 1.5;
+  const firstSeen = M.firstSeen;
+  const ranked = M.active.filter(p => firstSeen[p] <= t).sort((a, b) => pts[b] - pts[a]);
+  const labelled = new Set(ranked.slice(0, 14)), placed = [];
+  for (const p of M.active) {
+    if (firstSeen[p] > t) continue;
+    const h = M.home[p], a = Math.min(1, (vs - V(firstSeen[p])) / fadeIn);
+    const r = 4 + Math.min(20, Math.sqrt(pts[p] / 100) * 1.35);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = M.color[p]; ctx.beginPath(); ctx.arc(h.x, h.y, r, 0, 6.283); ctx.fill();
+    // flash on own merges
+    for (const pr of M.prsBy[p]) { if (pr[3] && pr[3] <= t && vs - V(pr[3]) < tau) { const u = (vs - V(pr[3])) / tau;
+      ctx.strokeStyle = `rgba(200,245,107,${1-u})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, r + 3 + u * 14, 0, 6.283); ctx.stroke(); } }
+    if (labelled.has(p)) {
+      const ox = Math.cos(h.a), oy = Math.sin(h.a);
+      ctx.font = '500 15px "Inter Tight", sans-serif';
+      const lw = ctx.measureText(D.people[p]).width, lx = h.x + ox * (r + 9), ly = h.y + oy * (r + 12);
+      const al = Math.abs(ox) < .25 ? 'center' : ox > 0 ? 'left' : 'right';
+      const x0 = al === 'left' ? lx : al === 'right' ? lx - lw : lx - lw / 2, box = [x0 - 3, ly - 10, x0 + lw + 3, ly + 10];
+      if (!placed.some(q => q[0] < box[2] && box[0] < q[2] && q[1] < box[3] && box[1] < q[3])) {
+        placed.push(box); ctx.textAlign = al; ctx.fillStyle = C.lime; ctx.fillText(D.people[p], lx, ly);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- right panel ----------
+  const X = 1350, PW = 530;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = C.mute; ctx.font = '600 20px Inter, sans-serif'; ctx.fillText('shrincs.review swarm', X, 58);
+  ctx.fillStyle = C.lime; ctx.font = '700 50px "Inter Tight", sans-serif'; ctx.fillText(fmtT(t), X, 118);
+  const hrs = (t - M.t0) / 3.6e6;
+  ctx.fillStyle = C.mute; ctx.font = '500 19px "Inter Tight", sans-serif';
+  const u0 = Math.max(0, Math.min(1, vs / len)), du = .004;
+  const rate = (M.unwarp(Math.min(1, u0 + du)) - M.unwarp(Math.max(0, u0 - du))) / ((Math.min(1, u0 + du) - Math.max(0, u0 - du)) * len) / 6e4;
+  ctx.fillText(`hour ${Math.floor(hrs)} of ${Math.ceil(M.span / 3.6e6)}  ·  1 s of video = ${rate >= 90 ? (rate / 60).toFixed(1) + ' h' : Math.max(1, Math.round(rate)) + ' min'}`, X, 150);
+
+  const figs = [[nActive, 'leases held now'], [nMerged, 'pull requests merged'], [ranked.length, 'contributors'], [ptsAll / 100, 'points awarded']];
+  figs.forEach(([v, l], k) => {
+    const fx = X + (k % 2) * 270, fy = 225 + Math.floor(k / 2) * 92;
+    ctx.fillStyle = C.lime; ctx.font = '700 46px "Inter Tight", sans-serif'; ctx.fillText(fmtN(v), fx, fy);
+    ctx.fillStyle = C.mute; ctx.font = '400 17px Inter, sans-serif'; ctx.fillText(l, fx, fy + 26);
+  });
+
+  ctx.fillStyle = C.lime; ctx.font = '600 19px Inter, sans-serif'; ctx.fillText('Points by contributor', X, 402);
+  const top = ranked.filter(p => pts[p] > 0).slice(0, 8), maxP = Math.max(1, pts[top[0]] || 1);
+  top.forEach((p, k) => {
+    const y = 432 + k * 30;
+    ctx.fillStyle = C.lime; ctx.font = '500 16px "Inter Tight", sans-serif';
+    const name = D.people[p].length > 18 ? D.people[p].slice(0, 17) + '…' : D.people[p];
+    ctx.fillText(name, X, y + 5);
+    const bw = (PW - 250) * pts[p] / maxP;
+    ctx.fillStyle = M.color[p]; ctx.fillRect(X + 170, y - 7, Math.max(2, bw), 14);
+    ctx.fillStyle = C.mute; ctx.fillText(fmtN(pts[p] / 100), X + 178 + bw, y + 5);
+  });
+
+  ctx.fillStyle = C.lime; ctx.font = '600 19px Inter, sans-serif'; ctx.fillText('Leases held now, by model', X, 682);
+  const maxF = Math.max(4, ...famAct);
+  D.families.forEach((f, k) => {
+    const y = 708 + k * 23;
+    ctx.fillStyle = FAM_COL[k]; ctx.beginPath(); ctx.arc(X + 6, y, 6, 0, 6.283); ctx.fill();
+    ctx.fillStyle = C.lime; ctx.font = '400 15px Inter, sans-serif'; ctx.fillText(f, X + 20, y + 5);
+    const bw = (PW - 260) * famAct[k] / maxF;
+    ctx.fillStyle = FAM_COL[k]; ctx.globalAlpha = .85; ctx.fillRect(X + 200, y - 6, bw, 12); ctx.globalAlpha = 1;
+    if (famAct[k]) { ctx.fillStyle = C.mute; ctx.fillText(String(famAct[k]), X + 207 + bw, y + 5); }
+  });
+
+  // ---------- ticker ----------
+  const evs = [];
+  for (let k = D.prs.length - 1; k >= 0 && evs.length < 40; k--) { const p = D.prs[k]; if (p[2] <= t) evs.push([p[2], `#${p[0]} opened by ${D.people[p[1]]}`, C.lime]); }
+  for (const p of D.prs) if (p[3] && p[3] <= t && vs - V(p[3]) < 3) evs.push([p[3], `#${p[0]} merged`, C.ok]);
+  for (const e of D.ledger) { if (e[1] > t) break; if (e[3] === 3 && vs - V(e[1]) < 8) evs.push([e[1], `finding accepted · ${D.people[e[0]] || '?'}`, '#ffe066']); }
+  evs.sort((a, b) => b[0] - a[0]);
+  ctx.font = '400 15px Inter, sans-serif';
+  evs.slice(0, 5).forEach((e, k) => { ctx.globalAlpha = 1 - k * .16; ctx.fillStyle = e[2]; ctx.fillText(e[1], 36, 46 + k * 22); });
+  ctx.globalAlpha = 1;
+
+  // ---------- timeline ----------
+  const TX = 40, TW = 1840, TY = 905, TH = 120, tl = M.tl;
+  const bw = TW / tl.NB, cur = (t - M.t0) / M.span;
+  ctx.fillStyle = C.deep; ctx.fillRect(0, 880, W, H - 880);
+  for (let b = 0; b < tl.NB; b++) {
+    const x = TX + b * bw, past = (b + 1) / tl.NB <= cur + 1e-9 || (b / tl.NB) < cur;
+    const hm = tl.merged[b] / tl.maxBar * TH, hl = tl.lost[b] / tl.maxBar * TH;
+    ctx.globalAlpha = past ? 1 : .18;
+    ctx.fillStyle = C.ok; ctx.fillRect(x, TY + TH - hm, bw - 1.5, hm);
+    ctx.fillStyle = C.coral; ctx.fillRect(x, TY + TH - hm - hl, bw - 1.5, hl);
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = C.lime; ctx.lineWidth = 2; ctx.beginPath();
+  for (let b = 0; b < tl.NB; b++) { if (b / tl.NB > cur) break; const x = TX + (b + .5) * bw, y = TY + TH - tl.act[b] / tl.maxAct * TH; b ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.stroke();
+  ctx.fillStyle = C.mute; ctx.font = '400 14px Inter, sans-serif';
+  for (const d of M.days) { const x = TX + (d - M.t0) / M.span * TW; ctx.fillRect(x, TY - 6, 1, TH + 10); ctx.fillText(fmtT(d).replace(', 00:00 UTC', ''), x + 5, TY + TH + 20); }
+  const px = TX + cur * TW; ctx.fillStyle = C.lime; ctx.fillRect(px - 1, TY - 12, 2, TH + 16);
+  ctx.font = '600 15px Inter, sans-serif';
+  ctx.fillStyle = C.ok; ctx.fillText('merged PRs', TX, 897);
+  ctx.fillStyle = C.coral; ctx.fillText('released or expired leases', TX + 110, 897);
+  ctx.fillStyle = C.lime; ctx.fillText('— leases held', TX + 330, 897);
+  ctx.textAlign = 'right'; ctx.fillStyle = C.mute; ctx.font = '400 14px Inter, sans-serif';
+  ctx.fillText(`data: shrincs.review/api/v1/snapshot + GitHub PRs, as of ${fmtT(M.t1)}`, TX + TW, 897);
+}
+
+function finishPrepare(D) {
+  M = prepare(D);
+  setPacing();
+  M.firstSeen = new Array(M.P).fill(Infinity);
+  for (const l of D.leases) M.firstSeen[l[0]] = Math.min(M.firstSeen[l[0]], l[3]);
+  for (const p of D.prs) M.firstSeen[p[1]] = Math.min(M.firstSeen[p[1]], p[2]);
+  for (const e of D.ledger) if (e[0] >= 0) M.firstSeen[e[0]] = Math.min(M.firstSeen[e[0]], e[1]);
+  M.prsBy = Array.from({length: M.P}, () => []);
+  for (const p of D.prs) M.prsBy[p[1]].push(p);
+  const merged = D.prs.filter(p => p[3]).length, hrs = Math.ceil(M.span / 3.6e6);
+  const holders = new Set(D.leases.map(l => l[0])).size;
+  $('headline').textContent = `${holders} operators' agents held ${fmtN(D.leases.length)} task leases, and ${fmtN(merged)} pull requests merged, in ${hrs} hours`;
+  $('sub').textContent = `Replay of shrincs.review from ${fmtT(M.t0)} to ${fmtT(M.t1)}. Press play, scrub, or export the whole run as an MP4.`;
+  const st = [0,0,0,0]; D.leases.forEach(l => st[l[5]]++);
+  const facts = [['Data as of', fmtT(M.t1)], ['Leases', `${fmtN(st[0])} submitted, ${fmtN(st[1])} released, ${fmtN(st[2])} expired, ${fmtN(st[3])} held`],
+    ['Pull requests', `${fmtN(D.prs.length)} opened, ${fmtN(merged)} merged`], ['Points', fmtN(D.ledger.reduce((a, e) => a + e[2], 0) / 100)],
+    ['Sources', 'shrincs.review/api/v1/snapshot and GitHub pull requests']];
+  $('facts').replaceChildren(...facts.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd]; }));
+  for (const id of ['play', 'scrub', 'export']) $(id).disabled = false;
+  vt = 0; draw();
+}
+
+const lenNow = () => +$('len').value;
+function draw() {
+  if (!M) return;
+  const len = lenNow(), t = simTime(vt, len);
+  render(vctx, view.width / W, view.height / H, vt, len);
+  $('scrub').value = Math.round(vt / totalLen(len) * 1000);
+  $('clock').textContent = fmtT(t);
+}
+function tick(ts) {
+  if (!playing) return;
+  const dt = lastTs ? (ts - lastTs) / 1000 : 0; lastTs = ts;
+  vt += dt * +$('speed').value;
+  if (vt >= totalLen(lenNow())) { vt = totalLen(lenNow()); setPlaying(false); }
+  draw(); if (playing) requestAnimationFrame(tick);
+}
+function setPlaying(on) {
+  playing = on; $('play').textContent = on ? 'Pause' : 'Play'; lastTs = 0;
+  if (on) { if (vt >= totalLen(lenNow())) vt = 0; requestAnimationFrame(tick); }
+}
+$('play').addEventListener('click', () => setPlaying(!playing));
+$('scrub').addEventListener('input', e => { vt = e.target.value / 1000 * totalLen(lenNow()); draw(); });
+$('len').addEventListener('change', draw);
+function setPacing() { if (!M) return; Object.assign(M, buildWarp(M.D, M.t0, M.span, +$('pace').value)); }
+$('pace').addEventListener('change', () => { setPacing(); draw(); });
+addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); if (M) setPlaying(!playing); } });
+
+// ---------- MP4 export ----------
+async function pickCodec(w, h, fps, bitrate) {
+  for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.42001f']) {
+    const cfg = { codec, width: w, height: h, bitrate, framerate: fps, avc: { format: 'avc' } };
+    try { const s = await VideoEncoder.isConfigSupported(cfg); if (s.supported) return cfg; } catch (_) {}
+  }
+  return null;
+}
+async function exportMp4({ len, fps, w, h, bitrate }, onProgress) {
+  if (!('VideoEncoder' in window)) throw new Error('This browser has no WebCodecs video encoder. Use a recent Chrome, Edge or Safari.');
+  if (!window.Mp4Muxer) throw new Error('The MP4 muxer library did not load.');
+  const cfg = await pickCodec(w, h, fps, bitrate || (w * h >= 1920 * 1080 ? 10e6 : 6e6));
+  if (!cfg) throw new Error(`No H.264 encoder for ${w}×${h} here.`);
+  const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: w, height: h, frameRate: fps }, fastStart: 'in-memory' });
+  let fail = null;
+  const enc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { fail = e; } });
+  enc.configure(cfg);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { alpha: false });
+  const N = Math.round(totalLen(len) * fps);
+  for (let i = 0; i < N; i++) {
+    if (fail) throw fail;
+    render(ctx, w / W, h / H, i / fps, len);
+    const frame = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+    enc.encode(frame, { keyFrame: i % (fps * 2) === 0 }); frame.close();
+    while (enc.encodeQueueSize > 12) await new Promise(r => setTimeout(r, 2));
+    if (i % 15 === 0) { onProgress?.(i / N); await new Promise(r => setTimeout(r, 0)); }
+  }
+  await enc.flush(); enc.close(); muxer.finalize();
+  onProgress?.(1);
+  return new Uint8Array(muxer.target.buffer);
+}
+// a still of the run at fraction u, letterboxed into w x h (for link previews)
+function still(w, h, u) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'), k = h / H, ox = (w - W * k) / 2, len = 60;
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h); ctx.fillStyle = C.deep; ctx.fillRect(0, 880 * k, w, h);
+  render(ctx, k, k, HOLD_START + u * len, len, ox);
+  return cv.toDataURL('image/png');
+}
+window.__viz = { exportMp4, still, ready: () => !!M, data: () => M && M.D };
+
+let lastFile = null;
+$('export').addEventListener('click', async () => {
+  const [w, h] = $('res').value.split('x').map(Number), fps = +$('fps').value, len = lenNow();
+  setPlaying(false);
+  for (const id of ['export', 'save']) $(id).disabled = true;
+  $('status').textContent = 'Rendering frames…'; $('prog').style.width = '0';
+  const t0 = performance.now();
+  try {
+    const bytes = await exportMp4({ len, fps, w, h }, u => { $('prog').style.width = (u * 100).toFixed(1) + '%'; $('status').textContent = `Rendering frames… ${Math.round(u * 100)}%`; });
+    lastFile = new Blob([bytes], { type: 'video/mp4' });
+    const url = URL.createObjectURL(lastFile);
+    $('out').src = url; $('out').style.display = 'block';
+    $('dl').href = url; $('dl').download = `shrincs-swarm-${w}x${h}-${len}s.mp4`;
+    $('status').textContent = `Done: ${(lastFile.size / 1048576).toFixed(1)} MB in ${((performance.now() - t0) / 1000).toFixed(0)} s.`;
+    if (downloads) { $('save').style.display = ''; $('save').disabled = false; }
+    else if (!window.claude) $('dl').style.display = 'inline-block';
+    else $('status').textContent += ' Saving is not available in this view; right-click the video to save it.';
+  } catch (e) { $('status').textContent = 'Export failed: ' + (e && e.message || e); }
+  $('export').disabled = false;
+});
+
+// downloads capability inside claude.ai; a plain link elsewhere
+let downloads = null;
+if (window.claude && claude.use) claude.use('downloads').then(d => { downloads = d; if (d && lastFile) { $('save').style.display = ''; $('save').disabled = false; $('dl').style.display = 'none'; } }).catch(() => {});
+$('save').addEventListener('click', async () => {
+  if (!downloads || !lastFile) return;
+  try { await downloads.save({ filename: $('dl').download, data: lastFile }); $('status').textContent = 'Saved.'; }
+  catch (e) {
+    const code = e && e.code;
+    if (code === 'declined') $('status').textContent = 'Save cancelled. Press Save MP4 to try again.';
+    else if (code === 'rate_limited') $('status').textContent = 'A save prompt is already open; try again in a moment.';
+    else { $('status').textContent = 'Saving is not available here. Right-click the video above to save it.'; $('save').style.display = 'none'; }
+  }
+});
+
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const D = JSON.parse(await f.text()); if (D.schema !== 'shrincs-swarm-viz/1') throw new Error('not a shrincs-swarm-viz/1 file'); setPlaying(false); finishPrepare(D); }
+  catch (err) { $('sub').textContent = 'Could not load that file: ' + err.message; }
+});
+
+// load
+(async () => {
+  try { await Promise.race([document.fonts.load('700 50px "Inter Tight"').then(() => document.fonts.load('400 16px Inter')), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
+  try {
+    const r = await fetch('data.json'); if (!r.ok) throw new Error('HTTP ' + r.status);
+    finishPrepare(await r.json());
+  } catch (e) { $('sub').textContent = 'Could not load data.json (' + e.message + '). Load one with the button below.'; }
+})();
+}
+</script>
+</body>
+</html>

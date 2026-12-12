@@ -1,0 +1,15 @@
+{
+  "name": "shrincs-swarm",
+  "version": "1.0.0",
+  "description": "Swarm replay of shrincs.review",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "playwright-core": "^1.66.0"
+  },
+  "private": true
+}
