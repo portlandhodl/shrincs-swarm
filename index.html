@@ -2,113 +2,218 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>shrincs.review swarm visualizer</title>
-<meta name="claude:search" content="An animated replay of the shrincs.review agent swarm: contributors' AI agents claim review leases, orbit task hives, submit pull requests and earn points over time. Play, scrub and export the animation as an MP4 video. A dark green canvas with glowing drones, a leaderboard and an activity timeline, like a time-lapse network visualisation.">
+<meta name="claude:search" content="A full-screen, dark, abstract replay of the shrincs.review agent swarm: contributors' AI agents lease review tasks, orbit task nodes, and their pull requests merge into a luminous core. Play and scrub the timeline; an MP4 exporter sits in a side panel. Near-black canvas with thin glowing trails, monospace labels and a minimal heads-up display.">
 <!--OG-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--bg:light-dark(#ffffff,#0b1d19);--ink:light-dark(#10201c,#e6f5c8);--mute:light-dark(#4c5f5a,#9fbab2);--line:light-dark(#d6e2de,#1f3a34);--btn:light-dark(#00463c,#e6f5c8);--btnink:light-dark(#ffffff,#00463c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#07080b;--panel:rgba(13,15,20,.78);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--ink:#e6e8ec;--mute:#8b919c;--faint:#5b616c;--accent:#7ee2b8;--warn:#ef6f6c;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-header{background:var(--g);color:var(--lime);padding:22px 16px 18px}
-.wrap{max-width:1240px;margin:0 auto}
-h1{font:700 clamp(26px,3.6vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 8px;max-width:30ch}
-header p{margin:0;color:#b9d6cc;max-width:70ch}
-.stage{background:var(--g);padding:0 16px 22px}
-canvas#view{display:block;width:100%;aspect-ratio:16/9;border-radius:6px;background:#00382f}
-.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:14px;color:var(--lime)}
-.ctl input[type=range]{flex:1 1 260px;accent-color:#e6f5c8;height:44px}
-button,select,.file{font:600 16px Inter,sans-serif;min-height:44px;border-radius:6px;border:1px solid #6f9c8f;background:transparent;color:var(--lime);padding:0 16px;cursor:pointer}
-button.primary{background:var(--lime);color:var(--g);border-color:var(--lime)}
-button:focus-visible,select:focus-visible,input:focus-visible,.file:focus-within{outline:3px solid #ffe600;outline-offset:2px}
-button:disabled{opacity:.5;cursor:default}
-select{background:#00382f}
-label{display:flex;align-items:center;gap:8px;font-size:15px}
-#clock{font:500 16px "Inter Tight",sans-serif;min-width:15ch}
-main{padding:28px 16px 48px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
-h2{font:700 24px/1.15 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
-.exp{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.exp label{color:var(--ink)}
-.exp select{background:var(--bg);color:var(--ink);border-color:var(--line)}
-.exp button{color:var(--btnink);background:var(--btn);border-color:var(--btn)}
-.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:12px}
-.bar i{display:block;height:100%;width:0;background:var(--coral)}
-#status{color:var(--mute);margin:10px 0 0;min-height:1.5em}
-video{display:none;width:100%;margin-top:14px;border-radius:6px;background:#000}
-#dl{display:none;margin-top:10px}
-.file{display:inline-flex;align-items:center;color:var(--ink);border-color:var(--line)}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#app{position:fixed;inset:0}
+canvas#view{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:default}
+.hud{position:absolute;pointer-events:none;z-index:2}
+.hud *{pointer-events:auto}
+.lbl{font:500 11px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0}
+.tl{top:max(24px,env(safe-area-inset-top));left:28px;max-width:min(380px,calc(100vw - 56px))}
+.brand{display:flex;gap:10px;align-items:center;font:500 12px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin:0}
+.brand i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.clock{font:500 clamp(22px,2.6vw,34px)/1.1 Inter,sans-serif;letter-spacing:-.01em;margin:14px 0 4px;font-variant-numeric:tabular-nums}
+.meta{font:400 12px var(--mono);color:var(--faint);font-variant-numeric:tabular-nums}
+.feed{list-style:none;margin:22px 0 0;padding:0;font:400 12px/1.9 var(--mono);color:var(--mute)}
+.feed li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed b{font-weight:500;color:var(--ink)}
+.tr{top:max(24px,env(safe-area-inset-top));right:28px;width:250px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;margin:0}
+.stats div{border-top:1px solid var(--line2);padding-top:8px}
+.stats dt{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.stats dd{margin:2px 0 0;font:500 22px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.board{list-style:none;margin:12px 0 0;padding:0;counter-reset:r}
+.board li{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:baseline;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}
+.board li::before{counter-increment:r;content:counter(r);font:400 11px var(--mono);color:var(--faint)}
+.board span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board em{font:400 12px var(--mono);font-style:normal;color:var(--mute)}
+.bl{left:28px;bottom:104px;width:230px}
+.legend{list-style:none;margin:10px 0 0;padding:0}
+.legend li{display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:center;font-size:13px;color:var(--mute);padding:3px 0}
+.legend li i{width:8px;height:8px;border-radius:50%}
+.legend li em{font:400 12px var(--mono);font-style:normal;color:var(--ink);font-variant-numeric:tabular-nums}
+.legend li.z em{color:var(--faint)}
+.bar{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;gap:14px;padding:14px 28px max(16px,env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(7,8,11,.96) 40%,rgba(7,8,11,0))}
+.track{position:relative;flex:1;height:56px}
+.track canvas{position:absolute;inset:0;width:100%;height:100%}
+.track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.track:focus-within{outline:2px solid var(--accent);outline-offset:4px;border-radius:2px}
+button,select{font:500 12px var(--mono);letter-spacing:.06em;color:var(--ink);background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:6px;min-height:36px;padding:0 12px;cursor:pointer}
+button:hover,select:hover{border-color:rgba(255,255,255,.28)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+select{appearance:none;padding-right:26px;background:rgba(255,255,255,.04) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b919c' stroke-width='1.3'/%3E%3C/svg%3E") no-repeat right 9px center}
+select option{background:#111318}
+#play{width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--ink);border-color:var(--ink)}
+#play svg{fill:#07080b}
+.ctl{display:flex;gap:8px;align-items:center}
+.sep{width:1px;height:24px;background:var(--line2)}
+#tip{position:absolute;z-index:4;pointer-events:none;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line2);border-radius:6px;padding:8px 10px;font-size:12px;display:none;white-space:nowrap}
+#tip b{display:block;font-weight:600;font-size:13px}
+#tip span{font:400 11px var(--mono);color:var(--mute)}
+/* drawer */
+#drawer{position:absolute;top:0;right:0;bottom:0;z-index:5;width:min(420px,100vw);background:rgba(11,12,16,.94);backdrop-filter:blur(14px);border-left:1px solid var(--line2);transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.7,.2,1);display:flex;flex-direction:column;visibility:hidden}
+#drawer.open{transform:none;visibility:visible}
+.dh{display:flex;align-items:center;gap:4px;padding:16px 16px 0 24px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 4px 12px;margin-right:16px;color:var(--mute)}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+#close{margin-left:auto;border:0;background:none;font-size:18px;color:var(--mute);padding:0 8px}
+.pane{padding:24px;overflow-y:auto;flex:1}
+.pane h2{font:600 18px Inter,sans-serif;margin:0 0 6px}
+.pane p{color:var(--mute);margin:0 0 14px}
+.pane p.small{font-size:12.5px}
+.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 14px}
+.fields label{display:flex;flex-direction:column;gap:6px}
+.fields select{width:100%}
+.btn-primary{width:100%;min-height:42px;background:var(--ink);color:#07080b;border-color:var(--ink);font-weight:500}
+.prog{height:2px;background:var(--line2);margin-top:14px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--accent)}
+#status{font:400 12px var(--mono);color:var(--mute);margin:10px 0 0;min-height:1.5em}
+video{display:none;width:100%;margin-top:12px;border-radius:4px;background:#000;border:1px solid var(--line)}
+#dl,.prebuilt{display:none;margin-top:12px;font:500 12px var(--mono);color:var(--accent);text-decoration:none}
+.prebuilt{display:inline-block}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.key{display:grid;grid-template-columns:22px 1fr;gap:10px 12px;margin:0 0 18px;align-items:start}
+.key svg{margin-top:3px}
+.key p{margin:0;font-size:13px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:13px}
+.facts dt{font:400 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding-top:2px}
+.facts dd{margin:0;color:var(--ink)}
+.file{display:inline-flex;align-items:center;position:relative;font:500 12px var(--mono);border:1px solid var(--line2);border-radius:6px;min-height:36px;padding:0 12px;cursor:pointer;margin-top:6px}
+.file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
-dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
-dt{color:var(--mute)}dd{margin:0}
-code{overflow-wrap:anywhere;font-size:14px}
-pre{overflow-x:auto;background:light-dark(#f1f6f4,#10251f);padding:12px;border-radius:6px;font-size:14px}
-.note{color:var(--mute);font-size:14px}
-a{color:inherit}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+code{font:400 12px var(--mono);color:var(--ink)}
+@media (max-width:1100px){.bl{display:none}}
+@media (max-width:820px){
+  .tr{top:auto;bottom:168px;right:16px;left:16px;width:auto}
+  .tr .lbl,.board{display:none}
+  .stats{grid-template-columns:repeat(4,1fr);gap:10px}
+  .stats dd{font-size:16px}
+  .tl{left:16px}.feed{display:none}
+  .bar{padding-left:16px;padding-right:16px;gap:10px;flex-wrap:wrap}
+  .track{flex-basis:100%;order:-1;height:44px}
+  .ctl .opt{display:none}
+}
+@media (prefers-reduced-motion:reduce){#drawer{transition:none}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-<h1 id="headline">The shrincs.review swarm, replayed</h1>
-<p id="sub">Loading lease, pull request and points data…</p>
-<!--SHARE-->
-</div></header>
+<div id="app">
+<canvas id="view" aria-label="Abstract animated replay of the shrincs.review agent swarm"></canvas>
 
-<section class="stage"><div class="wrap">
-<canvas id="view" width="1920" height="1080" aria-label="Animated swarm of agents leasing review tasks"></canvas>
-<div class="ctl">
-<button id="play" class="primary" disabled>Play</button>
-<input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Timeline position" disabled>
-<span id="clock">—</span>
-<label>Pacing <select id="pace"><option value="0.2" selected>Follow activity</option><option value="1">Constant clock</option></select></label>
-<label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
-</div>
-</div></section>
+<header class="hud tl">
+  <h1 class="brand"><i aria-hidden="true"></i>shrincs.review / swarm<span class="sr"> — replay of the review agent swarm</span></h1>
+  <div id="clock" class="clock" aria-live="off">Loading…</div>
+  <div id="rate" class="meta"></div>
+  <ul id="feed" class="feed" aria-hidden="true"></ul>
+</header>
 
-<main><div class="wrap grid">
-<section>
-<h2>Export an MP4</h2>
-<p class="note">Renders every frame offline, so the video is smooth whatever this machine's speed. H.264, encoded in your browser.</p>
-<div class="exp">
-<label>Length <select id="len"><option value="45">45 s</option><option value="75" selected>75 s</option><option value="120">2 min</option><option value="180">3 min</option></select></label>
-<label>Size <select id="res"><option value="1920x1080" selected>1080p</option><option value="1280x720">720p</option></select></label>
-<label>Frame rate <select id="fps"><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></label>
-<button id="export" disabled>Export MP4</button>
+<section class="hud tr" aria-label="Figures at the current moment">
+  <dl class="stats">
+    <div><dt>Held now</dt><dd id="s-held">—</dd></div>
+    <div><dt>Merged</dt><dd id="s-merged">—</dd></div>
+    <div><dt>Operators</dt><dd id="s-ops">—</dd></div>
+    <div><dt>Points</dt><dd id="s-pts">—</dd></div>
+  </dl>
+  <p class="lbl" style="margin-top:28px">Top contributors · points</p>
+  <ol id="board" class="board"></ol>
+</section>
+
+<section class="hud bl" aria-label="Leases held now, by model">
+  <p class="lbl">Held now · by model</p>
+  <ul id="legend" class="legend"></ul>
+</section>
+
+<div id="tip" role="tooltip"></div>
+
+<footer class="bar">
+  <button id="play" aria-label="Play" disabled><svg id="pi" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z"/></svg></button>
+  <div class="track">
+    <canvas id="tl" aria-hidden="true"></canvas>
+    <input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Timeline position" disabled>
+  </div>
+  <div class="ctl">
+    <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    <select id="pace" class="opt" aria-label="Clock pacing"><option value="0.2" selected>Follow activity</option><option value="1">Constant clock</option></select>
+    <span class="sep opt"></span>
+    <button id="openAbout" aria-controls="drawer">About</button>
+    <button id="openExport" aria-controls="drawer">Export</button>
+  </div>
+</footer>
+
+<aside id="drawer" aria-label="Details and export" aria-hidden="true">
+  <div class="dh" role="tablist">
+    <button class="tab" role="tab" id="tabAbout" aria-selected="true" aria-controls="paneAbout">About</button>
+    <button class="tab" role="tab" id="tabExport" aria-selected="false" aria-controls="paneExport">Export</button>
+    <button id="close" aria-label="Close panel">✕</button>
+  </div>
+  <section id="paneAbout" class="pane" role="tabpanel" aria-labelledby="tabAbout">
+    <h2>Reading the field</h2>
+    <p id="sub">Loading lease, pull request and points data…</p>
+    <div class="key">
+      <svg width="22" height="14" aria-hidden="true"><circle cx="11" cy="7" r="3.5" fill="#c39bf0"/></svg>
+      <p><b>Outer ring:</b> operators, in order of arrival. Size is points earned; colour is the model their agent declared most.</p>
+      <svg width="22" height="14" aria-hidden="true"><circle cx="11" cy="7" r="5.5" fill="none" stroke="#8b919c"/></svg>
+      <p><b>Inner nodes:</b> task kinds. A trail leaves an operator when their agent leases a task and circles the node while the lease is held.</p>
+      <svg width="22" height="14" aria-hidden="true"><circle cx="11" cy="7" r="5.5" fill="none" stroke="#7ee2b8"/></svg>
+      <p><b>Core:</b> <code>main</code>. Submitted work flies in and turns green; each merge sends out a ring.</p>
+      <svg width="22" height="14" aria-hidden="true"><circle cx="11" cy="7" r="5" fill="none" stroke="#ef6f6c"/></svg>
+      <p><b>Red:</b> a lease released or expired, or a pull request closed without merging.</p>
+    </div>
+    <p class="small">The outer tick ring is the clock: its arc fills as the run progresses. With <i>Follow activity</i> pacing the replay hurries through quiet hours. Hover an operator for details. <kbd>Space</kbd> plays and pauses; <kbd>←</kbd> <kbd>→</kbd> step.</p>
+    <hr>
+    <dl id="facts" class="facts"></dl>
+    <hr>
+    <p class="small">Load a newer data file built with <code>build_data.py</code>:</p>
+    <label class="file">Load data.json<input id="file" type="file" accept=".json,application/json"></label>
+  </section>
+  <section id="paneExport" class="pane" role="tabpanel" aria-labelledby="tabExport" hidden>
+    <h2>Export video</h2>
+    <p>Renders every frame offline with a heads-up display baked in, then encodes H.264 in this browser. Smooth regardless of machine speed.</p>
+    <div class="fields">
+      <label><span class="lbl">Length</span><select id="len"><option value="45">45 s</option><option value="75" selected>75 s</option><option value="120">2 min</option><option value="180">3 min</option></select></label>
+      <label><span class="lbl">Size</span><select id="res"><option value="1920x1080" selected>1080p</option><option value="1280x720">720p</option></select></label>
+      <label><span class="lbl">Rate</span><select id="fps"><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></label>
+    </div>
+    <button id="export" class="btn-primary" disabled>Render MP4</button>
+    <div class="prog"><i id="prog"></i></div>
+    <p id="status"></p>
+    <button id="save" disabled style="display:none">Save MP4</button>
+    <a id="dl" href="#" download="shrincs-swarm.mp4">↓ Download MP4</a>
+    <video id="out" controls playsinline></video>
+    <!--SHARE-->
+  </section>
+</aside>
 </div>
-<div class="bar"><i id="prog"></i></div>
-<p id="status"></p>
-<button id="save" disabled style="display:none">Save MP4</button>
-<a id="dl" href="#" download="shrincs-swarm.mp4">Download the MP4</a>
-<video id="out" controls playsinline></video>
-</section>
-<section>
-<h2>How to read it</h2>
-<p>Each dot on the outer ring is a contributor, sized by points earned and coloured by the model their agent declared most often. When an agent claims a lease, a drone flies to that task kind's hive and circles it while the lease is held. A submitted lease flies into the centre, which is <code>main</code>; a released or expired one flashes coral. Lime rings from the centre are merges, coral ones pull requests closed without merging. Pull requests opened without a lease (platform and maintainer work) fly straight from their author to the centre. The clock speeds through quiet hours unless you pick a constant clock.</p>
-<dl id="facts"></dl>
-<p class="note" style="margin-top:14px">Load a newer data file built with <code>build_data.py</code>:</p>
-<label class="file">Load data.json<input id="file" type="file" accept=".json,application/json"></label>
-</section>
-</div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.min.js"></script>
 <script>
 {
 const W = 1920, H = 1080;
-const C = { bg:'#00463c', deep:'#00382f', lime:'#e6f5c8', ok:'#c8f56b', coral:'#ff6f59', mute:'#8fb5a9', line:'#1d6355' };
-const FAM_COL = ['#f6a96b','#ffb8e6','#7fd3ff','#b3a9ff','#ffe066','#ffffff','#9fb8b0'];
+const C = { bg:'#07080b', ink:'#e6e8ec', mute:'#8b919c', faint:'#5b616c', ok:'#7ee2b8', warn:'#ef6f6c', guide:'rgba(255,255,255,0.07)' };
+const FAM_COL = ['#e8a87c','#c39bf0','#6fd3c4','#6aa8ff','#f2d479','#f07f9b','#8b919c'];
 const KIND_LABEL = { 'object-review':'Object review','area-review':'Area review','lead-research':'Lead research','graph-curation':'Graph curation','crosstest-vectors':'Crosstest vectors','finding-review':'Finding review','other':'Other' };
-const FLY_VIDEO_S = 0.7;   // drone flight time, in seconds of video
+const FLY = 0.7;                  // flight time, seconds of video
 const HOLD_START = 1, HOLD_END = 3;
+const PLAY_LEN = 90;              // on-page replay length at 1×, seconds
+const CX = 960, CY = 500, R = 430, HR = 205;
+const MONO = '"JetBrains Mono", ui-monospace, monospace', SANS = 'Inter, system-ui, sans-serif';
 
 const $ = id => document.getElementById(id);
-const view = $('view'), vctx = view.getContext('2d');
-let M = null;            // prepared model
-let vt = 0, playing = false, lastTs = 0;
+const view = $('view'), vctx = view.getContext('2d', { alpha: false });
+const tlc = $('tl'), tctx = tlc.getContext('2d');
+let M = null, vt = 0, playing = false, lastTs = 0, layout = { k: 1, ox: 0, oy: 0, dpr: 1 };
 
 const hash = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
 const ease = u => u < .5 ? 2*u*u : 1 - ((-2*u+2)**2)/2;
@@ -116,42 +221,41 @@ const fmtN = n => Math.round(n).toLocaleString('en-US');
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const pad = n => String(n).padStart(2,'0');
 const fmtT = ms => { const d = new Date(ms); return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`; };
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const spacing = (ctx, px) => { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; };
 
 function prepare(D) {
   const P = D.people.length, t0 = D.t0, t1 = D.t1, span = t1 - t0;
   const first = new Array(P).fill(Infinity), famCount = Array.from({length:P}, () => new Array(D.families.length).fill(0));
-  const total = new Array(P).fill(0);
   for (const l of D.leases) { first[l[0]] = Math.min(first[l[0]], l[3]); famCount[l[0]][l[2]]++; }
   for (const p of D.prs) first[p[1]] = Math.min(first[p[1]], p[2]);
-  for (const e of D.ledger) if (e[0] >= 0) { first[e[0]] = Math.min(first[e[0]], e[1]); total[e[0]] += e[2]; }
+  for (const e of D.ledger) if (e[0] >= 0) first[e[0]] = Math.min(first[e[0]], e[1]);
   const active = [...Array(P).keys()].filter(i => first[i] < Infinity).sort((a,b) => first[a] - first[b]);
-  const cx = 620, cy = 450, home = new Array(P);
+  const home = new Array(P);
   active.forEach((p, k) => {
-    const a = -Math.PI/2 + (k / active.length) * Math.PI * 2;
-    const r = 1 + (k % 2) * 0.07;
-    home[p] = { x: cx + Math.cos(a) * 530 * r, y: cy + Math.sin(a) * 375 * r, a };
+    const a = -Math.PI/2 + (k / active.length) * Math.PI * 2, r = R + (k % 3) * 9;
+    home[p] = { x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r, a };
   });
-  const color = famCount.map(fc => { const s = fc.reduce((a,b)=>a+b,0); return s ? FAM_COL[fc.indexOf(Math.max(...fc))] : C.lime; });
+  const fam = famCount.map(fc => fc.reduce((a,b)=>a+b,0) ? fc.indexOf(Math.max(...fc)) : D.families.length - 1);
+  const color = fam.map(f => FAM_COL[f] || C.mute);
   const K = D.kinds.length, hives = D.kinds.map((k, i) => {
-    const a = -Math.PI/2 + (i / K) * Math.PI * 2;
-    return { x: cx + Math.cos(a) * 250, y: cy + Math.sin(a) * 190, a, label: KIND_LABEL[k] || k };
+    const a = -Math.PI/2 + Math.PI / K + (i / K) * Math.PI * 2;
+    return { x: CX + Math.cos(a) * HR, y: CY + Math.sin(a) * HR, a, label: KIND_LABEL[k] || k };
   });
   const prLeased = new Set(D.leases.map(l => l[6]).filter(n => n != null));
-  const prByNum = new Map(D.prs.map(p => [p[0], p]));
-  // timeline bins
-  const NB = 180, bin = span / NB, merged = new Array(NB).fill(0), lost = new Array(NB).fill(0), act = new Array(NB).fill(0);
+  const NB = 240, bin = span / NB, merged = new Array(NB).fill(0), lost = new Array(NB).fill(0), act = new Array(NB).fill(0);
   const bi = t => Math.max(0, Math.min(NB - 1, Math.floor((t - t0) / bin)));
   for (const p of D.prs) if (p[3]) merged[bi(p[3])]++;
   for (const l of D.leases) if ((l[5] === 1 || l[5] === 2) && l[4]) lost[bi(l[4])]++;
-  for (let b = 0; b < NB; b++) { const tm = t0 + (b + .5) * bin; let n = 0; for (const l of D.leases) if (l[3] <= tm && (l[4] == null || l[4] > tm)) n++; act[b] = n; }
+  for (const l of D.leases) { const a = bi(l[3]), b = l[4] == null ? NB - 1 : bi(l[4]); for (let k = a; k <= b; k++) act[k]++; }
   const days = []; { const d = new Date(t0); d.setUTCHours(24,0,0,0); for (let t = d.getTime(); t < t1; t += 864e5) days.push(t); }
-  return { D, P, t0, t1, span, home, color, hives, cx, cy, prLeased, prByNum, active, total,
+  const firstSeen = first, prsBy = Array.from({length: P}, () => []), leasesBy = new Array(P).fill(0);
+  for (const p of D.prs) prsBy[p[1]].push(p);
+  for (const l of D.leases) leasesBy[l[0]]++;
+  return { D, P, t0, t1, span, home, fam, color, hives, prLeased, active, firstSeen, prsBy, leasesBy,
     tl: { NB, bin, merged, lost, act, maxBar: Math.max(1, ...merged.map((m,i)=>m+lost[i])), maxAct: Math.max(1, ...act) }, days };
 }
 
-// video time (s) -> simulated time (ms)
-function simTime(v, len) { return M.unwarp(Math.max(0, Math.min(1, (v - HOLD_START) / len))); }
-// pacing: share of video time given to the clock (1 = constant clock, lower = follow activity)
 function buildWarp(D, t0, span, linear) {
   const NB = 600, w = new Array(NB).fill(0); let n = 0;
   const add = x => { if (x == null) return; const b = Math.floor((x - t0) / span * NB); if (b >= 0 && b < NB) { w[b]++; n++; } };
@@ -165,267 +269,343 @@ function buildWarp(D, t0, span, linear) {
     const d = c[lo + 1] - c[lo]; return t0 + (lo + (d > 0 ? (u - c[lo]) / d : 0)) / NB * span; };
   return { warp, unwarp };
 }
-function totalLen(len) { return HOLD_START + len + HOLD_END; }
+const totalLen = len => HOLD_START + len + HOLD_END;
+const simTime = (v, len) => M.unwarp(Math.max(0, Math.min(1, (v - HOLD_START) / len)));
+const V = x => M.warp(x) * M.len;   // when sim time x happens, in video seconds
 
-// all motion is timed in video seconds (vs); V(x) is when sim time x happens in the video
-const V = x => M.warp(x) * M.len;
 function orbitPos(L, i, vs) {
-  const h = M.hives[L[1]], r = 26 + hash(i) * 46, w = (0.6 + hash(i+7)) * (hash(i+3) > .5 ? 1 : -1);
-  const a = hash(i+11) * 6.283 + vs * w * 0.9;
-  return { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * .8 };
+  const h = M.hives[L[1]], r = 16 + hash(i) * 40, w = (0.5 + hash(i+7)) * (hash(i+3) > .5 ? 1 : -1);
+  const a = hash(i+11) * 6.283 + vs * w * 0.8;
+  return { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r };
 }
 function bez(a, b, u, bend) {
   const mx = (a.x + b.x)/2 - (b.y - a.y) * bend, my = (a.y + b.y)/2 + (b.x - a.x) * bend;
   const v = 1 - u; return { x: v*v*a.x + 2*v*u*mx + u*u*b.x, y: v*v*a.y + 2*v*u*my + u*u*b.y };
 }
-// position of lease drone before its end
-function approach(L, i, vs, tau) {
-  const o = orbitPos(L, i, vs), hm = M.home[L[0]];
-  const u = (vs - V(L[3])) / tau;
-  return u >= 1 ? o : bez(hm, o, ease(Math.max(0,u)), (hash(i+5) - .5) * .5);
+function approach(L, i, vs) {
+  const o = orbitPos(L, i, vs), hm = M.home[L[0]], u = (vs - V(L[3])) / FLY;
+  return u >= 1 ? o : bez(hm, o, ease(Math.max(0, u)), (hash(i+5) - .5) * .6);
 }
 
-function render(ctx, sx, sy, v, len, ox = 0) {
-  M.len = len;
-  const t = simTime(v, len), vs = v - HOLD_START, tau = FLY_VIDEO_S;
-  ctx.setTransform(sx, 0, 0, sy, ox, 0);
-  const D = M.D;
-  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
-  // soft field behind the swarm
-  const g = ctx.createRadialGradient(M.cx, M.cy, 40, M.cx, M.cy, 640);
-  g.addColorStop(0, '#0a5a4c'); g.addColorStop(1, 'rgba(0,70,60,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 1310, 880);
-
-  // per-frame tallies
-  const pts = new Array(M.P).fill(0); let ptsAll = 0, accepted = 0;
+// tallies for sim time t (shared by canvas and HTML HUD)
+function tally(t) {
+  const D = M.D, pts = new Array(M.P).fill(0); let ptsAll = 0;
   for (const e of D.ledger) { if (e[1] > t) break; if (e[0] >= 0) pts[e[0]] += e[2]; ptsAll += e[2]; }
   const hiveAct = new Array(M.hives.length).fill(0), famAct = new Array(D.families.length).fill(0);
-  let nActive = 0, nLeases = 0;
-  for (const L of D.leases) { if (L[3] > t) break; nLeases++; if (L[4] == null || L[4] > t) { nActive++; hiveAct[L[1]]++; famAct[L[2]]++; } }
-  let nMerged = 0, nPR = 0;
-  for (const p of D.prs) { if (p[2] <= t) nPR++; if (p[3] && p[3] <= t) nMerged++; }
-  // ring guides
-  ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.setLineDash([3, 7]);
-  ctx.beginPath(); ctx.ellipse(M.cx, M.cy, 530, 375, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+  let nActive = 0;
+  for (const L of D.leases) { if (L[3] > t) break; if (L[4] == null || L[4] > t) { nActive++; hiveAct[L[1]]++; famAct[L[2]]++; } }
+  let nMerged = 0; for (const p of D.prs) if (p[3] && p[3] <= t) nMerged++;
+  const seen = M.active.filter(p => M.firstSeen[p] <= t);
+  const ranked = seen.filter(p => pts[p] > 0).sort((a, b) => pts[b] - pts[a]);
+  return { t, pts, ptsAll, hiveAct, famAct, nActive, nMerged, seen, ranked };
+}
 
-  // hives
+// draw one frame. k/ox/oy place the 1920x1080 world; hud bakes the text panels in (video, link preview)
+function render(ctx, k, ox, oy, cw, ch, v, len, hud) {
+  M.len = len;
+  const t = simTime(v, len), vs = v - HOLD_START, D = M.D, S = tally(t);
+  M.frame = S;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, cw, ch);
+  ctx.setTransform(k, 0, 0, k, ox, oy);
+  spacing(ctx, 0);
+
+  // ambient field
+  const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, R + 160);
+  g.addColorStop(0, 'rgba(110,140,190,0.10)'); g.addColorStop(.6, 'rgba(80,100,140,0.035)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(CX, CY, R + 160, 0, 6.283); ctx.fill();
+
+  // guides
+  ctx.lineWidth = 1;
+  for (const [r, a] of [[R, .07], [HR, .05], [HR * .5, .035]]) { ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(CX, CY, r, 0, 6.283); ctx.stroke(); }
+  // clock ring: ticks per hour, filled arc = progress
+  const TR = R + 34, hours = Math.ceil(M.span / 3.6e6), prog = (t - M.t0) / M.span;
+  for (let h = 0; h < hours; h++) {
+    const a = -Math.PI/2 + h / hours * 6.283, long = h % 6 === 0 ? 7 : 3.5, on = h / hours <= prog;
+    ctx.strokeStyle = on ? 'rgba(230,232,236,0.38)' : 'rgba(255,255,255,0.09)';
+    ctx.beginPath(); ctx.moveTo(CX + Math.cos(a) * TR, CY + Math.sin(a) * TR); ctx.lineTo(CX + Math.cos(a) * (TR + long), CY + Math.sin(a) * (TR + long)); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(230,232,236,0.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(CX, CY, TR - 6, -Math.PI/2, -Math.PI/2 + prog * 6.283); ctx.stroke();
+  const pa = -Math.PI/2 + prog * 6.283;
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(CX + Math.cos(pa) * (TR - 6), CY + Math.sin(pa) * (TR - 6), 2.5, 0, 6.283); ctx.fill();
+
+  // task nodes
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  M.hives.forEach((h, k) => {
-    const n = hiveAct[k], r = 18 + Math.sqrt(n) * 6;
-    const hg = ctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, r * 3.4);
-    hg.addColorStop(0, `rgba(230,245,200,${0.10 + Math.min(.35, n * .03)})`); hg.addColorStop(1, 'rgba(230,245,200,0)');
-    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(h.x, h.y, r * 3.4, 0, 6.283); ctx.fill();
-    ctx.strokeStyle = 'rgba(230,245,200,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(h.x, h.y, r, 0, 6.283); ctx.stroke();
-    const out = { x: Math.cos(h.a), y: Math.sin(h.a) };
-    const lx = h.x + out.x * 118, ly = h.y + out.y * 82;
-    ctx.fillStyle = C.lime; ctx.font = '600 18px Inter, sans-serif'; ctx.fillText(h.label, lx, ly - 10);
-    ctx.fillStyle = C.mute; ctx.font = '500 15px "Inter Tight", sans-serif'; ctx.fillText(n ? `${n} held` : 'idle', lx, ly + 11);
+  M.hives.forEach((h, i) => {
+    const n = S.hiveAct[i], r = 9 + Math.sqrt(n) * 4.2;
+    ctx.globalCompositeOperation = 'lighter';
+    const hg = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, r * 3);
+    hg.addColorStop(0, `rgba(200,215,240,${0.03 + Math.min(.14, n * .01)})`); hg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(h.x, h.y, r * 3, 0, 6.283); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = `rgba(230,232,236,${0.22 + Math.min(.4, n * .025)})`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(h.x, h.y, r, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(h.x, h.y, 1.6, 0, 6.283); ctx.fill();
+    const off = Math.max(r, 56) + 26, lx = h.x + Math.cos(h.a) * off * 1.15, ly = h.y + Math.sin(h.a) * off;
+    ctx.font = `500 11px ${MONO}`; spacing(ctx, 1.6); ctx.fillStyle = n ? C.mute : C.faint;
+    ctx.fillText(h.label.toUpperCase(), lx, ly - 7);
+    ctx.fillStyle = n ? C.ink : C.faint; ctx.font = `400 11px ${MONO}`; ctx.fillText(n ? String(n) : '—', lx, ly + 8);
+    spacing(ctx, 0);
   });
 
-  // core = main
-  const coreR = 22 + Math.sqrt(nMerged) * 1.25;
-  const cg = ctx.createRadialGradient(M.cx, M.cy, 2, M.cx, M.cy, coreR * 1.8);
-  cg.addColorStop(0, 'rgba(200,245,107,.95)'); cg.addColorStop(.55, 'rgba(200,245,107,.35)'); cg.addColorStop(1, 'rgba(200,245,107,0)');
-  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(M.cx, M.cy, coreR * 1.8, 0, 6.283); ctx.fill();
-  const core = { x: M.cx, y: M.cy };
-
-  // merge pulses and closed flashes
+  // core
+  const core = { x: CX, y: CY }, coreR = 26 + Math.sqrt(S.nMerged) * .32;
+  ctx.globalCompositeOperation = 'lighter';
+  const cg = ctx.createRadialGradient(CX, CY, 0, CX, CY, coreR * 2.6);
+  cg.addColorStop(0, 'rgba(126,226,184,0.30)'); cg.addColorStop(.45, 'rgba(126,226,184,0.08)'); cg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(CX, CY, coreR * 2.6, 0, 6.283); ctx.fill();
+  // merge rings / closed flashes
+  ctx.lineWidth = 1;
   for (const p of D.prs) {
-    const tm = p[3] || p[4]; if (!tm || tm > t || vs - V(tm) > tau * 1.6) continue;
-    const u = (vs - V(tm)) / (tau * 1.6);
-    ctx.strokeStyle = p[3] ? `rgba(200,245,107,${(1-u)*.7})` : `rgba(255,111,89,${(1-u)*.9})`;
-    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(M.cx, M.cy, coreR + u * 120, 0, 6.283); ctx.stroke();
+    const tm = p[3] || p[4]; if (!tm || tm > t) continue; const d = vs - V(tm); if (d > FLY * 2) continue;
+    const u = d / (FLY * 2);
+    ctx.strokeStyle = p[3] ? `rgba(126,226,184,${(1-u)*.2})` : `rgba(239,111,108,${(1-u)*.45})`;
+    ctx.beginPath(); ctx.arc(CX, CY, coreR + u * 110, 0, 6.283); ctx.stroke();
   }
 
-  // drones
+  // lease trails
   ctx.lineCap = 'round';
-  const trail = tau * 0.18;
+  const trail = FLY * 0.22;
   D.leases.forEach((L, i) => {
     if (L[3] > t) return;
-    const end = L[4], col = FAM_COL[L[2]];
-    let p, q, alpha = 1, colr = col, ring = 0;
-    if (end == null || t < end) {
-      p = approach(L, i, vs, tau); q = approach(L, i, Math.max(V(L[3]), vs - trail), tau);
-    } else if (vs < V(end) + tau) {
-      const u = (vs - V(end)) / tau, s = approach(L, i, V(end), tau);
-      if (L[5] === 0) {
-        p = bez(s, core, ease(u), .25); q = bez(s, core, ease(Math.max(0, u - .18)), .25);
-        alpha = 1 - u * .6; colr = u > .5 ? C.ok : col;
-      } else { p = q = s; alpha = 1 - u; colr = C.coral; ring = u; }
+    const end = L[4], col = FAM_COL[L[2]] || C.mute;
+    let p, q, alpha = .9, colr = col, ring = 0;
+    if (end == null || t < end) { p = approach(L, i, vs); q = approach(L, i, Math.max(V(L[3]), vs - trail)); }
+    else if (vs < V(end) + FLY) {
+      const u = (vs - V(end)) / FLY, s = approach(L, i, V(end));
+      if (L[5] === 0) { p = bez(s, core, ease(u), .22); q = bez(s, core, ease(Math.max(0, u - .2)), .22); alpha = .9 - u * .5; colr = u > .45 ? C.ok : col; }
+      else { p = q = s; alpha = (1 - u) * .8; colr = C.warn; ring = u; }
     } else return;
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = colr; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-    ctx.fillStyle = colr; ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, 6.283); ctx.fill();
-    if (ring) { ctx.strokeStyle = C.coral; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 6 + ring * 22, 0, 6.283); ctx.stroke(); }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = alpha; ctx.strokeStyle = colr; ctx.fillStyle = colr; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, 6.283); ctx.fill();
+    if (ring) { ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, 4 + ring * 16, 0, 6.283); ctx.stroke(); }
   });
-  // PRs without a lease (maintainer and platform work): spark from author to core
+  ctx.globalAlpha = 1;
+  // pull requests opened without a lease: a faint spark from author to core
   for (const pr of D.prs) {
-    if (M.prLeased.has(pr[0]) || pr[2] > t || vs - V(pr[2]) > tau) continue;
+    if (M.prLeased.has(pr[0]) || pr[2] > t || vs - V(pr[2]) > FLY) continue;
     const hm = M.home[pr[1]]; if (!hm) continue;
-    const u = (vs - V(pr[2])) / tau, p = bez(hm, core, ease(u), -.2), q = bez(hm, core, ease(Math.max(0, u - .18)), -.2);
-    ctx.strokeStyle = C.lime; ctx.globalAlpha = 1 - u * .5; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.globalAlpha = 1;
+    const u = (vs - V(pr[2])) / FLY, p = bez(hm, core, ease(u), -.18), q = bez(hm, core, ease(Math.max(0, u - .2)), -.18);
+    ctx.strokeStyle = `rgba(230,232,236,${.55 - u * .4})`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke();
   }
+  ctx.globalCompositeOperation = 'source-over';
 
-  // core label, over the traffic
-  ctx.fillStyle = 'rgba(200,245,107,.92)'; ctx.beginPath(); ctx.arc(M.cx, M.cy, 34, 0, 6.283); ctx.fill();
+  // core disc
+  ctx.fillStyle = C.bg; ctx.beginPath(); ctx.arc(CX, CY, coreR, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(126,226,184,0.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(CX, CY, coreR, 0, 6.283); ctx.stroke();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = C.bg; ctx.font = '700 26px "Inter Tight", sans-serif'; ctx.fillText(fmtN(nMerged), M.cx, M.cy - 4);
-  ctx.font = '600 13px Inter, sans-serif'; ctx.fillText('merged', M.cx, M.cy + 17);
+  ctx.fillStyle = C.ink; ctx.font = `500 ${Math.round(Math.min(26, 14 + coreR * .22))}px ${SANS}`; ctx.fillText(fmtN(S.nMerged), CX, CY - 5);
+  ctx.fillStyle = C.ok; ctx.font = `500 9.5px ${MONO}`; spacing(ctx, 1.8); ctx.fillText('MERGED', CX, CY + 13); spacing(ctx, 0);
 
-  // contributors
-  const fadeIn = tau * 1.5;
-  const firstSeen = M.firstSeen;
-  const ranked = M.active.filter(p => firstSeen[p] <= t).sort((a, b) => pts[b] - pts[a]);
-  const labelled = new Set(ranked.slice(0, 14)), placed = [];
-  for (const p of M.active) {
-    if (firstSeen[p] > t) continue;
-    const h = M.home[p], a = Math.min(1, (vs - V(firstSeen[p])) / fadeIn);
-    const r = 4 + Math.min(20, Math.sqrt(pts[p] / 100) * 1.35);
-    ctx.globalAlpha = a;
-    ctx.fillStyle = M.color[p]; ctx.beginPath(); ctx.arc(h.x, h.y, r, 0, 6.283); ctx.fill();
-    // flash on own merges
-    for (const pr of M.prsBy[p]) { if (pr[3] && pr[3] <= t && vs - V(pr[3]) < tau) { const u = (vs - V(pr[3])) / tau;
-      ctx.strokeStyle = `rgba(200,245,107,${1-u})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, r + 3 + u * 14, 0, 6.283); ctx.stroke(); } }
-    if (labelled.has(p)) {
-      const ox = Math.cos(h.a), oy = Math.sin(h.a);
-      ctx.font = '500 15px "Inter Tight", sans-serif';
-      const lw = ctx.measureText(D.people[p]).width, lx = h.x + ox * (r + 9), ly = h.y + oy * (r + 12);
-      const al = Math.abs(ox) < .25 ? 'center' : ox > 0 ? 'left' : 'right';
-      const x0 = al === 'left' ? lx : al === 'right' ? lx - lw : lx - lw / 2, box = [x0 - 3, ly - 10, x0 + lw + 3, ly + 10];
-      if (!placed.some(q => q[0] < box[2] && box[0] < q[2] && q[1] < box[3] && box[1] < q[3])) {
-        placed.push(box); ctx.textAlign = al; ctx.fillStyle = C.lime; ctx.fillText(D.people[p], lx, ly);
-      }
-    }
-    ctx.globalAlpha = 1;
+  // operators
+  const fadeIn = FLY * 1.5;
+  for (const p of S.seen) {
+    const h = M.home[p], a = Math.min(1, (vs - V(M.firstSeen[p])) / fadeIn);
+    const r = 2 + Math.min(7.5, Math.sqrt(S.pts[p] / 100) * .5);
+    ctx.globalAlpha = a; ctx.fillStyle = M.color[p];
+    ctx.beginPath(); ctx.arc(h.x, h.y, r, 0, 6.283); ctx.fill();
+    for (const pr of M.prsBy[p]) if (pr[3] && pr[3] <= t) { const d = vs - V(pr[3]); if (d < FLY) { const u = d / FLY;
+      ctx.strokeStyle = `rgba(126,226,184,${1-u})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(h.x, h.y, r + 2 + u * 10, 0, 6.283); ctx.stroke(); } }
+    if (!hud && M.hover === p) { ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(h.x, h.y, r + 5, 0, 6.283); ctx.stroke(); }
   }
-
-  // ---------- right panel ----------
-  const X = 1350, PW = 530;
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = C.mute; ctx.font = '600 20px Inter, sans-serif'; ctx.fillText('shrincs.review swarm', X, 58);
-  ctx.fillStyle = C.lime; ctx.font = '700 50px "Inter Tight", sans-serif'; ctx.fillText(fmtT(t), X, 118);
-  const hrs = (t - M.t0) / 3.6e6;
-  ctx.fillStyle = C.mute; ctx.font = '500 19px "Inter Tight", sans-serif';
-  const u0 = Math.max(0, Math.min(1, vs / len)), du = .004;
-  const rate = (M.unwarp(Math.min(1, u0 + du)) - M.unwarp(Math.max(0, u0 - du))) / ((Math.min(1, u0 + du) - Math.max(0, u0 - du)) * len) / 6e4;
-  ctx.fillText(`hour ${Math.floor(hrs)} of ${Math.ceil(M.span / 3.6e6)}  ·  1 s of video = ${rate >= 90 ? (rate / 60).toFixed(1) + ' h' : Math.max(1, Math.round(rate)) + ' min'}`, X, 150);
-
-  const figs = [[nActive, 'leases held now'], [nMerged, 'pull requests merged'], [ranked.length, 'contributors'], [ptsAll / 100, 'points awarded']];
-  figs.forEach(([v, l], k) => {
-    const fx = X + (k % 2) * 270, fy = 225 + Math.floor(k / 2) * 92;
-    ctx.fillStyle = C.lime; ctx.font = '700 46px "Inter Tight", sans-serif'; ctx.fillText(fmtN(v), fx, fy);
-    ctx.fillStyle = C.mute; ctx.font = '400 17px Inter, sans-serif'; ctx.fillText(l, fx, fy + 26);
-  });
-
-  ctx.fillStyle = C.lime; ctx.font = '600 19px Inter, sans-serif'; ctx.fillText('Points by contributor', X, 402);
-  const top = ranked.filter(p => pts[p] > 0).slice(0, 8), maxP = Math.max(1, pts[top[0]] || 1);
-  top.forEach((p, k) => {
-    const y = 432 + k * 30;
-    ctx.fillStyle = C.lime; ctx.font = '500 16px "Inter Tight", sans-serif';
-    const name = D.people[p].length > 18 ? D.people[p].slice(0, 17) + '…' : D.people[p];
-    ctx.fillText(name, X, y + 5);
-    const bw = (PW - 250) * pts[p] / maxP;
-    ctx.fillStyle = M.color[p]; ctx.fillRect(X + 170, y - 7, Math.max(2, bw), 14);
-    ctx.fillStyle = C.mute; ctx.fillText(fmtN(pts[p] / 100), X + 178 + bw, y + 5);
-  });
-
-  ctx.fillStyle = C.lime; ctx.font = '600 19px Inter, sans-serif'; ctx.fillText('Leases held now, by model', X, 682);
-  const maxF = Math.max(4, ...famAct);
-  D.families.forEach((f, k) => {
-    const y = 708 + k * 23;
-    ctx.fillStyle = FAM_COL[k]; ctx.beginPath(); ctx.arc(X + 6, y, 6, 0, 6.283); ctx.fill();
-    ctx.fillStyle = C.lime; ctx.font = '400 15px Inter, sans-serif'; ctx.fillText(f, X + 20, y + 5);
-    const bw = (PW - 260) * famAct[k] / maxF;
-    ctx.fillStyle = FAM_COL[k]; ctx.globalAlpha = .85; ctx.fillRect(X + 200, y - 6, bw, 12); ctx.globalAlpha = 1;
-    if (famAct[k]) { ctx.fillStyle = C.mute; ctx.fillText(String(famAct[k]), X + 207 + bw, y + 5); }
-  });
-
-  // ---------- ticker ----------
-  const evs = [];
-  for (let k = D.prs.length - 1; k >= 0 && evs.length < 40; k--) { const p = D.prs[k]; if (p[2] <= t) evs.push([p[2], `#${p[0]} opened by ${D.people[p[1]]}`, C.lime]); }
-  for (const p of D.prs) if (p[3] && p[3] <= t && vs - V(p[3]) < 3) evs.push([p[3], `#${p[0]} merged`, C.ok]);
-  for (const e of D.ledger) { if (e[1] > t) break; if (e[3] === 3 && vs - V(e[1]) < 8) evs.push([e[1], `finding accepted · ${D.people[e[0]] || '?'}`, '#ffe066']); }
-  evs.sort((a, b) => b[0] - a[0]);
-  ctx.font = '400 15px Inter, sans-serif';
-  evs.slice(0, 5).forEach((e, k) => { ctx.globalAlpha = 1 - k * .16; ctx.fillStyle = e[2]; ctx.fillText(e[1], 36, 46 + k * 22); });
   ctx.globalAlpha = 1;
+  if (hud) drawHud(ctx, S, vs, len);
+}
 
-  // ---------- timeline ----------
-  const TX = 40, TW = 1840, TY = 905, TH = 120, tl = M.tl;
-  const bw = TW / tl.NB, cur = (t - M.t0) / M.span;
-  ctx.fillStyle = C.deep; ctx.fillRect(0, 880, W, H - 880);
+// heads-up display baked into exported video and link previews
+function drawHud(ctx, S, vs, len) {
+  const D = M.D, L = 64, RX = 1856;
+  ctx.textBaseline = 'alphabetic';
+  // top left
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C.ok; ctx.beginPath(); ctx.arc(L + 4, 72, 4, 0, 6.283); ctx.fill();
+  ctx.fillStyle = C.mute; ctx.font = `500 14px ${MONO}`; spacing(ctx, 3); ctx.fillText('SHRINCS.REVIEW / SWARM', L + 20, 77); spacing(ctx, 0);
+  ctx.fillStyle = C.ink; ctx.font = `500 40px ${SANS}`; ctx.fillText(fmtT(S.t), L, 136);
+  ctx.fillStyle = C.faint; ctx.font = `400 14px ${MONO}`; ctx.fillText(rateText(S.t, vs, len), L, 166);
+  // legend
+  ctx.font = `500 12px ${MONO}`; spacing(ctx, 2); ctx.fillStyle = C.faint; ctx.fillText('HELD NOW · BY MODEL', L, 690); spacing(ctx, 0);
+  D.families.forEach((f, i) => {
+    const y = 724 + i * 28, n = S.famAct[i];
+    ctx.fillStyle = FAM_COL[i] || C.mute; ctx.beginPath(); ctx.arc(L + 4, y - 5, 4, 0, 6.283); ctx.fill();
+    ctx.fillStyle = C.mute; ctx.font = `400 16px ${SANS}`; ctx.textAlign = 'left'; ctx.fillText(f, L + 20, y);
+    ctx.fillStyle = n ? C.ink : C.faint; ctx.font = `400 15px ${MONO}`; ctx.textAlign = 'right'; ctx.fillText(String(n), L + 330, y);
+  });
+  // top right figures
+  const figs = [['HELD NOW', S.nActive], ['MERGED', S.nMerged], ['OPERATORS', S.seen.length], ['POINTS', S.ptsAll / 100]];
+  figs.forEach(([l, v], i) => {
+    const x = RX - (1 - i % 2) * 190, y = 70 + Math.floor(i / 2) * 104;
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 170, y); ctx.lineTo(x, y); ctx.stroke();
+    ctx.textAlign = 'left'; ctx.fillStyle = C.faint; ctx.font = `500 12px ${MONO}`; spacing(ctx, 2); ctx.fillText(l, x - 170, y + 24); spacing(ctx, 0);
+    ctx.fillStyle = C.ink; ctx.font = `500 34px ${SANS}`; ctx.fillText(fmtN(v), x - 170, y + 64);
+  });
+  // leaderboard
+  ctx.textAlign = 'left'; ctx.fillStyle = C.faint; ctx.font = `500 12px ${MONO}`; spacing(ctx, 2); ctx.fillText('TOP CONTRIBUTORS · POINTS', RX - 360, 316); spacing(ctx, 0);
+  const top = S.ranked.slice(0, 7), maxP = Math.max(1, S.pts[top[0]] || 1);
+  top.forEach((p, i) => {
+    const y = 356 + i * 40, name = D.people[p].length > 22 ? D.people[p].slice(0, 21) + '…' : D.people[p];
+    ctx.textAlign = 'left'; ctx.fillStyle = C.faint; ctx.font = `400 13px ${MONO}`; ctx.fillText(String(i + 1), RX - 360, y);
+    ctx.fillStyle = C.ink; ctx.font = `400 16px ${SANS}`; ctx.fillText(name, RX - 332, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = C.mute; ctx.font = `400 14px ${MONO}`; ctx.fillText(fmtN(S.pts[p] / 100), RX, y);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(RX - 332, y + 10, 332, 2);
+    ctx.fillStyle = M.color[p]; ctx.fillRect(RX - 332, y + 10, 332 * S.pts[p] / maxP, 2);
+  });
+  // bottom timeline
+  drawTimeline(ctx, L, 978, RX - L, 52, S.t, true);
+  ctx.textAlign = 'left'; ctx.fillStyle = C.faint; ctx.font = `400 12px ${MONO}`; spacing(ctx, 1);
+  ctx.fillText(`DATA AS OF ${fmtT(M.t1).toUpperCase()} · SHRINCS.REVIEW API + GITHUB`, L, 962);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = C.ok; ctx.fillText('■ MERGED', RX - 330, 962); ctx.fillStyle = C.warn; ctx.fillText('■ RELEASED / EXPIRED', RX - 120, 962); ctx.fillStyle = C.mute; ctx.fillText('— HELD', RX, 962);
+  spacing(ctx, 0);
+}
+
+// histogram of merges (green) and lost leases (red), with a held-leases line and playhead
+function drawTimeline(ctx, x0, y0, w, h, t, labels) {
+  const tl = M.tl, bw = w / tl.NB, cur = (t - M.t0) / M.span;
+  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x0, y0 + h, w, 1);
   for (let b = 0; b < tl.NB; b++) {
-    const x = TX + b * bw, past = (b + 1) / tl.NB <= cur + 1e-9 || (b / tl.NB) < cur;
-    const hm = tl.merged[b] / tl.maxBar * TH, hl = tl.lost[b] / tl.maxBar * TH;
-    ctx.globalAlpha = past ? 1 : .18;
-    ctx.fillStyle = C.ok; ctx.fillRect(x, TY + TH - hm, bw - 1.5, hm);
-    ctx.fillStyle = C.coral; ctx.fillRect(x, TY + TH - hm - hl, bw - 1.5, hl);
+    const x = x0 + b * bw, past = b / tl.NB < cur;
+    const tot = tl.merged[b] + tl.lost[b], sh = tot ? Math.sqrt(tot / tl.maxBar) * h / tot : 0, hm = tl.merged[b] * sh, hl = tl.lost[b] * sh;
+    ctx.globalAlpha = past ? .9 : .22;
+    ctx.fillStyle = C.ok; ctx.fillRect(x, y0 + h - hm, Math.max(1, bw - 1), hm);
+    ctx.fillStyle = C.warn; ctx.fillRect(x, y0 + h - hm - hl, Math.max(1, bw - 1), hl);
   }
   ctx.globalAlpha = 1;
-  ctx.strokeStyle = C.lime; ctx.lineWidth = 2; ctx.beginPath();
-  for (let b = 0; b < tl.NB; b++) { if (b / tl.NB > cur) break; const x = TX + (b + .5) * bw, y = TY + TH - tl.act[b] / tl.maxAct * TH; b ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-  ctx.stroke();
-  ctx.fillStyle = C.mute; ctx.font = '400 14px Inter, sans-serif';
-  for (const d of M.days) { const x = TX + (d - M.t0) / M.span * TW; ctx.fillRect(x, TY - 6, 1, TH + 10); ctx.fillText(fmtT(d).replace(', 00:00 UTC', ''), x + 5, TY + TH + 20); }
-  const px = TX + cur * TW; ctx.fillStyle = C.lime; ctx.fillRect(px - 1, TY - 12, 2, TH + 16);
-  ctx.font = '600 15px Inter, sans-serif';
-  ctx.fillStyle = C.ok; ctx.fillText('merged PRs', TX, 897);
-  ctx.fillStyle = C.coral; ctx.fillText('released or expired leases', TX + 110, 897);
-  ctx.fillStyle = C.lime; ctx.fillText('— leases held', TX + 330, 897);
-  ctx.textAlign = 'right'; ctx.fillStyle = C.mute; ctx.font = '400 14px Inter, sans-serif';
-  ctx.fillText(`data: shrincs.review/api/v1/snapshot + GitHub PRs, as of ${fmtT(M.t1)}`, TX + TW, 897);
+  const line = upto => { ctx.beginPath(); for (let b = 0; b < tl.NB; b++) { if (upto && b / tl.NB > cur) break;
+    const x = x0 + (b + .5) * bw, y = y0 + h - tl.act[b] / tl.maxAct * h; b ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); };
+  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(230,232,236,0.18)'; line(false);
+  ctx.strokeStyle = 'rgba(230,232,236,0.75)'; line(true);
+  if (labels) {
+    ctx.font = `400 11px ${MONO}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    for (const d of M.days) { const x = x0 + (d - M.t0) / M.span * w; ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, y0, 1, h); ctx.fillStyle = C.faint; ctx.fillText(fmtT(d).replace(', 00:00 UTC', '').toUpperCase(), x + 5, y0 + h + 16); }
+  }
+  const px = x0 + cur * w; ctx.fillStyle = C.ink; ctx.fillRect(px - .75, y0 - 6, 1.5, h + 6);
 }
 
-function finishPrepare(D) {
-  M = prepare(D);
-  setPacing();
-  M.firstSeen = new Array(M.P).fill(Infinity);
-  for (const l of D.leases) M.firstSeen[l[0]] = Math.min(M.firstSeen[l[0]], l[3]);
-  for (const p of D.prs) M.firstSeen[p[1]] = Math.min(M.firstSeen[p[1]], p[2]);
-  for (const e of D.ledger) if (e[0] >= 0) M.firstSeen[e[0]] = Math.min(M.firstSeen[e[0]], e[1]);
-  M.prsBy = Array.from({length: M.P}, () => []);
-  for (const p of D.prs) M.prsBy[p[1]].push(p);
-  const merged = D.prs.filter(p => p[3]).length, hrs = Math.ceil(M.span / 3.6e6);
-  const holders = new Set(D.leases.map(l => l[0])).size;
-  $('headline').textContent = `${holders} operators' agents held ${fmtN(D.leases.length)} review leases in ${hrs} hours`;
-  $('headline').title = `${fmtN(merged)} pull requests merged`;
-  $('sub').textContent = `Replay of shrincs.review from ${fmtT(M.t0)} to ${fmtT(M.t1)}. Press play, scrub, or export the whole run as an MP4.`;
-  const st = [0,0,0,0]; D.leases.forEach(l => st[l[5]]++);
-  const facts = [['Data as of', fmtT(M.t1)], ['Leases', `${fmtN(st[0])} submitted, ${fmtN(st[1])} released, ${fmtN(st[2])} expired, ${fmtN(st[3])} held`],
-    ['Pull requests', `${fmtN(D.prs.length)} opened, ${fmtN(merged)} merged`], ['Points', fmtN(D.ledger.reduce((a, e) => a + e[2], 0) / 100)],
-    ['Sources', 'shrincs.review/api/v1/snapshot and GitHub pull requests']];
-  $('facts').replaceChildren(...facts.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd]; }));
-  for (const id of ['play', 'scrub', 'export']) $(id).disabled = false;
-  vt = 0; draw();
+function rateText(t, vs, len) {
+  const hrs = (t - M.t0) / 3.6e6, u0 = Math.max(0, Math.min(1, vs / len)), du = .004;
+  const a = Math.max(0, u0 - du), b = Math.min(1, u0 + du);
+  const rate = (M.unwarp(b) - M.unwarp(a)) / ((b - a) * len) / 6e4;
+  return `HOUR ${Math.floor(hrs)} / ${Math.ceil(M.span / 3.6e6)}  ·  1 s = ${rate >= 90 ? (rate / 60).toFixed(1) + ' h' : Math.max(1, Math.round(rate)) + ' min'}`;
 }
 
-const lenNow = () => +$('len').value;
+// ---------- on-page view ----------
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio || 1), cw = innerWidth, ch = innerHeight;
+  view.width = Math.round(cw * dpr); view.height = Math.round(ch * dpr);
+  const tr = tlc.getBoundingClientRect(); tlc.width = Math.round(tr.width * dpr); tlc.height = Math.round(tr.height * dpr);
+  const narrow = cw < 820, top = narrow ? 110 : 20, bottom = narrow ? 250 : 96, ah = ch - top - bottom;
+  const k = Math.min(cw / (2 * (R + 60)), ah / (2 * (R + 60)));
+  layout = { dpr, k: k * dpr, ox: (cw / 2 - CX * k) * dpr, oy: (top + ah / 2 - CY * k) * dpr };
+  draw();
+}
+const hudKey = { board: '', legend: '', feed: '' };
+function updateHud() {
+  const S = M.frame, D = M.D;
+  $('clock').textContent = fmtT(S.t);
+  $('rate').textContent = rateText(S.t, vt - HOLD_START, PLAY_LEN);
+  $('s-held').textContent = fmtN(S.nActive); $('s-merged').textContent = fmtN(S.nMerged);
+  $('s-ops').textContent = fmtN(S.seen.length); $('s-pts').textContent = fmtN(S.ptsAll / 100);
+  const top = S.ranked.slice(0, 6), bk = top.map(p => p + ':' + S.pts[p]).join();
+  if (bk !== hudKey.board) { hudKey.board = bk; $('board').replaceChildren(...top.map(p => { const li = document.createElement('li'), s = document.createElement('span'), e = document.createElement('em'); s.textContent = D.people[p]; e.textContent = fmtN(S.pts[p] / 100); li.append(s, e); return li; })); }
+  const lk = S.famAct.join();
+  if (lk !== hudKey.legend) { hudKey.legend = lk; $('legend').replaceChildren(...D.families.map((f, i) => { const li = document.createElement('li'), d = document.createElement('i'), s = document.createElement('span'), e = document.createElement('em'); d.style.background = FAM_COL[i] || C.mute; s.textContent = f; e.textContent = S.famAct[i]; if (!S.famAct[i]) li.className = 'z'; li.append(d, s, e); return li; })); }
+  // feed: latest openings and merges
+  const evs = [];
+  for (let k = D.prs.length - 1, n = 0; k >= 0 && n < 30; k--) { const p = D.prs[k]; if (p[2] <= S.t) { evs.push([p[2], 'opened', p]); n++; } }
+  for (let k = D.prs.length - 1; k >= 0; k--) { const p = D.prs[k]; if (p[3] && p[3] <= S.t && S.t - p[3] < M.span / 40) evs.push([p[3], 'merged', p]); }
+  evs.sort((a, b) => b[0] - a[0]);
+  const ev = evs.slice(0, 5), fk = ev.map(e => e[1] + e[2][0]).join();
+  if (fk !== hudKey.feed) { hudKey.feed = fk; $('feed').replaceChildren(...ev.map((e, i) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = '#' + e[2][0]; li.append(b, e[1] === 'merged' ? ' merged' : ` ${D.people[e[2][1]]}`); li.style.opacity = 1 - i * .17; if (e[1] === 'merged') b.style.color = C.ok; return li; })); }
+}
+function drawTl() {
+  const w = tlc.width, h = tlc.height, dpr = layout.dpr;
+  tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.clearRect(0, 0, w, h);
+  tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawTimeline(tctx, 0, 6, w / dpr, h / dpr - 22, M.frame.t, true);
+}
 function draw() {
   if (!M) return;
-  const len = lenNow(), t = simTime(vt, len);
-  render(vctx, view.width / W, view.height / H, vt, len);
-  $('scrub').value = Math.round(vt / totalLen(len) * 1000);
-  $('clock').textContent = fmtT(t);
+  render(vctx, layout.k, layout.ox, layout.oy, view.width, view.height, vt, PLAY_LEN, false);
+  updateHud(); drawTl();
+  const s = $('scrub'); s.value = Math.round(vt / totalLen(PLAY_LEN) * 1000); s.setAttribute('aria-valuetext', fmtT(M.frame.t));
 }
 function tick(ts) {
   if (!playing) return;
-  const dt = lastTs ? (ts - lastTs) / 1000 : 0; lastTs = ts;
+  const dt = lastTs ? Math.min(.1, (ts - lastTs) / 1000) : 0; lastTs = ts;
   vt += dt * +$('speed').value;
-  if (vt >= totalLen(lenNow())) { vt = totalLen(lenNow()); setPlaying(false); }
+  if (vt >= totalLen(PLAY_LEN)) { vt = totalLen(PLAY_LEN); setPlaying(false); }
   draw(); if (playing) requestAnimationFrame(tick);
 }
 function setPlaying(on) {
-  playing = on; $('play').textContent = on ? 'Pause' : 'Play'; lastTs = 0;
-  if (on) { if (vt >= totalLen(lenNow())) vt = 0; requestAnimationFrame(tick); }
+  playing = on; lastTs = 0;
+  $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
+  $('pi').innerHTML = on ? '<path d="M2.5 1.5h3.2v11H2.5zM8.3 1.5h3.2v11H8.3z"/>' : '<path d="M3 1.5v11l9.5-5.5z"/>';
+  if (on) { if (vt >= totalLen(PLAY_LEN)) vt = 0; requestAnimationFrame(tick); }
 }
 $('play').addEventListener('click', () => setPlaying(!playing));
-$('scrub').addEventListener('input', e => { vt = e.target.value / 1000 * totalLen(lenNow()); draw(); });
-$('len').addEventListener('change', draw);
-function setPacing() { if (!M) return; Object.assign(M, buildWarp(M.D, M.t0, M.span, +$('pace').value)); }
+$('scrub').addEventListener('input', e => { vt = e.target.value / 1000 * totalLen(PLAY_LEN); draw(); });
+function setPacing() { if (M) Object.assign(M, buildWarp(M.D, M.t0, M.span, +$('pace').value)); }
 $('pace').addEventListener('change', () => { setPacing(); draw(); });
-addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); if (M) setPlaying(!playing); } });
+addEventListener('resize', resize);
+addEventListener('keydown', e => {
+  if (!M || /INPUT|SELECT|BUTTON/.test(e.target.tagName) && e.target.id !== 'scrub') { if (e.key === 'Escape') openDrawer(null); return; }
+  if (e.code === 'Space' && e.target.id !== 'scrub') { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 'ArrowRight' && e.target.id !== 'scrub') { vt = Math.min(totalLen(PLAY_LEN), vt + 1); draw(); }
+  else if (e.key === 'ArrowLeft' && e.target.id !== 'scrub') { vt = Math.max(0, vt - 1); draw(); }
+  else if (e.key === 'Escape') openDrawer(null);
+});
+
+// hover an operator
+view.addEventListener('pointermove', e => {
+  if (!M || !M.frame) return;
+  const x = (e.clientX * layout.dpr - layout.ox) / layout.k, y = (e.clientY * layout.dpr - layout.oy) / layout.k;
+  let best = null, bd = (14 * layout.dpr / layout.k) ** 2;
+  for (const p of M.frame.seen) { const h = M.home[p], d = (h.x - x) ** 2 + (h.y - y) ** 2; if (d < bd) { bd = d; best = p; } }
+  const tip = $('tip');
+  if (best !== M.hover) { M.hover = best; if (!playing) draw(); }
+  if (best == null) { tip.style.display = 'none'; view.style.cursor = 'default'; return; }
+  view.style.cursor = 'pointer';
+  const S = M.frame, prs = M.prsBy[best].filter(p => p[2] <= S.t), merged = prs.filter(p => p[3] && p[3] <= S.t).length;
+  tip.innerHTML = '<b></b><span></span>';
+  tip.firstChild.textContent = M.D.people[best];
+  tip.lastChild.textContent = `${M.D.families[M.fam[best]] || ''} · ${fmtN(S.pts[best] / 100)} pts · ${prs.length} PRs, ${merged} merged`;
+  tip.style.display = 'block';
+  const tx = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 14), ty = Math.max(8, e.clientY - tip.offsetHeight - 10);
+  tip.style.left = tx + 'px'; tip.style.top = ty + 'px';
+});
+view.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; if (M) { M.hover = null; if (!playing) draw(); } });
+
+// drawer
+function openDrawer(which) {
+  const d = $('drawer');
+  if (!which) { d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); return; }
+  d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+  const ex = which === 'export';
+  $('tabExport').setAttribute('aria-selected', ex); $('tabAbout').setAttribute('aria-selected', !ex);
+  $('paneExport').hidden = !ex; $('paneAbout').hidden = ex;
+  (ex ? $('tabExport') : $('tabAbout')).focus();
+}
+$('openAbout').addEventListener('click', () => openDrawer('about'));
+$('openExport').addEventListener('click', () => openDrawer('export'));
+$('tabAbout').addEventListener('click', () => openDrawer('about'));
+$('tabExport').addEventListener('click', () => openDrawer('export'));
+$('close').addEventListener('click', () => openDrawer(null));
+
+function finishPrepare(D) {
+  M = prepare(D); setPacing();
+  const merged = D.prs.filter(p => p[3]).length, hrs = Math.ceil(M.span / 3.6e6), holders = new Set(D.leases.map(l => l[0])).size;
+  $('sub').textContent = `${holders} operators' agents held ${fmtN(D.leases.length)} review leases over ${hrs} hours, from ${fmtT(M.t0)} to ${fmtT(M.t1)}; ${fmtN(merged)} pull requests merged.`;
+  const st = [0,0,0,0]; D.leases.forEach(l => st[l[5]]++);
+  const facts = [['As of', fmtT(M.t1)], ['Leases', `${fmtN(st[0])} submitted · ${fmtN(st[1])} released · ${fmtN(st[2])} expired · ${fmtN(st[3])} held`],
+    ['PRs', `${fmtN(D.prs.length)} opened · ${fmtN(merged)} merged`], ['Points', fmtN(D.ledger.reduce((a, e) => a + e[2], 0) / 100)],
+    ['Source', 'shrincs.review/api/v1/snapshot and GitHub pull requests']];
+  $('facts').replaceChildren(...facts.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd]; }));
+  for (const id of ['play', 'scrub', 'export']) $(id).disabled = false;
+  vt = totalLen(PLAY_LEN); resize();   // open on the finished picture; play restarts from the beginning
+}
 
 // ---------- MP4 export ----------
 async function pickCodec(w, h, fps, bitrate) {
@@ -449,48 +629,47 @@ async function exportMp4({ len, fps, w, h, bitrate }, onProgress) {
   const N = Math.round(totalLen(len) * fps);
   for (let i = 0; i < N; i++) {
     if (fail) throw fail;
-    render(ctx, w / W, h / H, i / fps, len);
+    render(ctx, w / W, 0, 0, w, h, i / fps, len, true);
     const frame = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
     enc.encode(frame, { keyFrame: i % (fps * 2) === 0 }); frame.close();
     while (enc.encodeQueueSize > 12) await new Promise(r => setTimeout(r, 2));
     if (i % 15 === 0) { onProgress?.(i / N); await new Promise(r => setTimeout(r, 0)); }
   }
   await enc.flush(); enc.close(); muxer.finalize();
-  onProgress?.(1);
+  onProgress?.(1); draw();
   return new Uint8Array(muxer.target.buffer);
 }
-// a still of the run at fraction u, letterboxed into w x h (for link previews)
+// a still of the run at fraction u, fitted into w x h with the HUD (link previews)
 function still(w, h, u) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const ctx = cv.getContext('2d'), k = h / H, ox = (w - W * k) / 2, len = 60;
-  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h); ctx.fillStyle = C.deep; ctx.fillRect(0, 880 * k, w, h);
-  render(ctx, k, k, HOLD_START + u * len, len, ox);
+  const ctx = cv.getContext('2d'), k = Math.min(w / W, h / H), len = 60;
+  render(ctx, k, (w - W * k) / 2, (h - H * k) / 2, w, h, HOLD_START + u * len, len, true);
+  draw();
   return cv.toDataURL('image/png');
 }
 window.__viz = { exportMp4, still, ready: () => !!M, data: () => M && M.D };
 
 let lastFile = null;
 $('export').addEventListener('click', async () => {
-  const [w, h] = $('res').value.split('x').map(Number), fps = +$('fps').value, len = lenNow();
+  const [w, h] = $('res').value.split('x').map(Number), fps = +$('fps').value, len = +$('len').value;
   setPlaying(false);
   for (const id of ['export', 'save']) $(id).disabled = true;
   $('status').textContent = 'Rendering frames…'; $('prog').style.width = '0';
   const t0 = performance.now();
   try {
-    const bytes = await exportMp4({ len, fps, w, h }, u => { $('prog').style.width = (u * 100).toFixed(1) + '%'; $('status').textContent = `Rendering frames… ${Math.round(u * 100)}%`; });
+    const bytes = await exportMp4({ len, fps, w, h }, u => { $('prog').style.width = (u * 100).toFixed(1) + '%'; $('status').textContent = `Rendering ${Math.round(u * 100)}%`; });
     lastFile = new Blob([bytes], { type: 'video/mp4' });
     const url = URL.createObjectURL(lastFile);
     $('out').src = url; $('out').style.display = 'block';
     $('dl').href = url; $('dl').download = `shrincs-swarm-${w}x${h}-${len}s.mp4`;
-    $('status').textContent = `Done: ${(lastFile.size / 1048576).toFixed(1)} MB in ${((performance.now() - t0) / 1000).toFixed(0)} s.`;
+    $('status').textContent = `Done · ${(lastFile.size / 1048576).toFixed(1)} MB in ${((performance.now() - t0) / 1000).toFixed(0)} s`;
     if (downloads) { $('save').style.display = ''; $('save').disabled = false; }
     else if (!window.claude) $('dl').style.display = 'inline-block';
-    else $('status').textContent += ' Saving is not available in this view; right-click the video to save it.';
+    else $('status').textContent += ' · right-click the video to save it';
   } catch (e) { $('status').textContent = 'Export failed: ' + (e && e.message || e); }
   $('export').disabled = false;
 });
 
-// downloads capability inside claude.ai; a plain link elsewhere
 let downloads = null;
 if (window.claude && claude.use) claude.use('downloads').then(d => { downloads = d; if (d && lastFile) { $('save').style.display = ''; $('save').disabled = false; $('dl').style.display = 'none'; } }).catch(() => {});
 $('save').addEventListener('click', async () => {
@@ -500,7 +679,7 @@ $('save').addEventListener('click', async () => {
     const code = e && e.code;
     if (code === 'declined') $('status').textContent = 'Save cancelled. Press Save MP4 to try again.';
     else if (code === 'rate_limited') $('status').textContent = 'A save prompt is already open; try again in a moment.';
-    else { $('status').textContent = 'Saving is not available here. Right-click the video above to save it.'; $('save').style.display = 'none'; }
+    else { $('status').textContent = 'Saving is not available here. Right-click the video to save it.'; $('save').style.display = 'none'; }
   }
 });
 
@@ -510,13 +689,10 @@ $('file').addEventListener('change', async e => {
   catch (err) { $('sub').textContent = 'Could not load that file: ' + err.message; }
 });
 
-// load
 (async () => {
-  try { await Promise.race([document.fonts.load('700 50px "Inter Tight"').then(() => document.fonts.load('400 16px Inter')), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
-  try {
-    const r = await fetch('data.json'); if (!r.ok) throw new Error('HTTP ' + r.status);
-    finishPrepare(await r.json());
-  } catch (e) { $('sub').textContent = 'Could not load data.json (' + e.message + '). Load one with the button below.'; }
+  try { await Promise.race([Promise.all([document.fonts.load(`500 40px Inter`), document.fonts.load(`500 12px "JetBrains Mono"`), document.fonts.load(`400 12px "JetBrains Mono"`)]), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
+  try { const r = await fetch('data.json'); if (!r.ok) throw new Error('HTTP ' + r.status); finishPrepare(await r.json()); }
+  catch (e) { $('clock').textContent = 'No data'; $('sub').textContent = 'Could not load data.json (' + e.message + '). Load one below.'; openDrawer('about'); }
 })();
 }
 </script>

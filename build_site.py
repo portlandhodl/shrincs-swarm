@@ -16,7 +16,7 @@ v = str(d['t1'])  # cache-buster: unfurlers cache images by URL
 
 title = 'The shrincs.review swarm, replayed'
 desc = (f"{holders} operators' AI agents held {len(d['leases']):,} review leases in {hours} hours, "
-        f"and {merged:,} pull requests merged, reviewing SHRINCS. Watch the swarm, scrub the timeline, export an MP4. Data as of {asof}.")
+        f"and {merged:,} pull requests merged, reviewing SHRINCS. Watch the swarm and scrub the timeline. Data as of {asof}.")
 E = lambda s: html.escape(s, quote=True)
 has_video = os.path.exists('site/swarm.mp4')
 
@@ -32,7 +32,7 @@ og = [
     '<meta property="og:image:type" content="image/png">',
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    '<meta property="og:image:alt" content="A green network diagram: AI agents on an outer ring fly to task hives and into a central merged count, beside a leaderboard and an activity timeline.">',
+    '<meta property="og:image:alt" content="An abstract dark network: operators on an outer ring send glowing trails to task nodes and into a central merged count, framed by live figures, a leaderboard and an activity timeline.">',
 ]
 if has_video:
     og += [
@@ -47,14 +47,13 @@ og += [
     f'<meta name="twitter:title" content="{E(title)}">',
     f'<meta name="twitter:description" content="{E(desc)}">',
     f'<meta name="twitter:image" content="{E(base)}og.png?v={v}">',
-    '<meta name="theme-color" content="#00463c">',
-    '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%2300463c%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%225%22 fill=%22%23c8f56b%22/%3E%3Ccircle cx=%2216%22 cy=%224%22 r=%222.5%22 fill=%22%23f6a96b%22/%3E%3Ccircle cx=%2227%22 cy=%2220%22 r=%222.5%22 fill=%22%237fd3ff%22/%3E%3Ccircle cx=%226%22 cy=%2224%22 r=%222.5%22 fill=%22%23ffe066%22/%3E%3C/svg%3E">',
+    '<meta name="theme-color" content="#07080b">',
+    '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%2307080b%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%225%22 fill=%22%237ee2b8%22/%3E%3Ccircle cx=%2216%22 cy=%224%22 r=%222.5%22 fill=%22%23e8a87c%22/%3E%3Ccircle cx=%2227%22 cy=%2220%22 r=%222.5%22 fill=%22%236fd3c4%22/%3E%3Ccircle cx=%226%22 cy=%2224%22 r=%222.5%22 fill=%22%23c39bf0%22/%3E%3C/svg%3E">',
 ]
 
 share = []
 if has_video:
-    share.append(f'<p style="margin:16px 0 0"><a class="vid" href="swarm.mp4?v={v}" download="shrincs-swarm.mp4">Download the video</a></p>')
-    share.append('<style>.vid{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:6px;background:#e6f5c8;color:#00463c;text-decoration:none;font:600 15px Inter,sans-serif}.vid:focus-visible{outline:3px solid #ffe600;outline-offset:2px}</style>')
+    share.append(f'<hr><p class="small">Or take the latest server render (720p, 45 s, rebuilt with the data):</p><a class="prebuilt" href="swarm.mp4?v={v}" download="shrincs-swarm.mp4">↓ Download latest render</a>')
 
 page = open('index.html').read()
 page = page.replace('<!--OG-->', '\n'.join(og), 1).replace('<!--SHARE-->', '\n'.join(share), 1)
