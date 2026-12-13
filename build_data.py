@@ -47,6 +47,21 @@ def pr_cat(title):
     return 3
 
 
+def fetch_snapshot(url="https://shrincs.review/api/v1/snapshot", tries=8):
+    """The snapshot is large (~13 MB) and the origin sometimes 504s or cuts the
+    body short; retry with backoff until a complete, parseable body arrives."""
+    import time
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(url, timeout=180) as r:
+                return json.loads(r.read())
+        except Exception as e:
+            print(f"snapshot attempt {i + 1}/{tries} failed: {e!r}", file=sys.stderr)
+            if i + 1 == tries:
+                raise
+            time.sleep(min(15 * 2 ** i, 120))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--snapshot")
@@ -57,13 +72,12 @@ def main():
     if a.snapshot:
         snap = json.load(open(a.snapshot))
     else:
-        with urllib.request.urlopen("https://shrincs.review/api/v1/snapshot", timeout=60) as r:
-            snap = json.load(r)
+        snap = fetch_snapshot()
     if a.prs:
         prs = json.load(open(a.prs))
     else:
         prs = json.loads(subprocess.check_output(
-            ["gh", "pr", "list", "-R", REPO, "--state", "all", "-L", "5000", "--json",
+            ["gh", "pr", "list", "-R", REPO, "--state", "all", "-L", "50000", "--json",
              "number,author,createdAt,mergedAt,closedAt,state,title"]))
 
     people, pidx = [], {}
